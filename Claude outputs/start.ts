@@ -60,7 +60,7 @@ async function stop(code = 0) {
   }
   if (inProcess) await inProcess.close().catch(() => undefined)
   /* The database closes last, cleanly, so its files are never half written. */
-  if (db) await db.stop().catch((err) => console.error('database did not close cleanly', err))
+  if (db) await db.stop().catch((err: unknown) => console.error('database did not close cleanly', err))
   process.exit(code)
 }
 
