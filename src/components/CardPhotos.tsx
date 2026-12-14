@@ -58,7 +58,7 @@ export function CardPhotos({
   const onScreen = useRef(false)
   const touch = useSyncExternalStore(subscribeTouch, isTouch, assumeMouse)
 
-  const { track, index, go, hold, current } = useCarousel({
+  const { track, index, go, next, prev, hold, current, strip } = useCarousel({
     count,
     everyMs: touch ? TOUCH_MS : HOVER_MS,
     shouldAdvance: () => (touch ? onScreen.current : hovering.current),
@@ -79,7 +79,7 @@ export function CardPhotos({
   const enter = () => {
     if (touch || count < 2) return
     hovering.current = true
-    if (current() === 0) go(1)
+    if (current() === 0) next()
   }
   const leave = () => {
     if (touch) return
@@ -108,13 +108,14 @@ export function CardPhotos({
             ref={track}
             className={`flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${dim ? 'opacity-80 saturate-[.85]' : ''}`}
           >
-            {images.map((img, i) => (
+            {strip.map(({ photo, copy }, slide) => (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                key={img.src}
-                src={img.src}
-                alt={i === 0 ? img.alt : ''}
-                loading={priority && i === 0 ? 'eager' : 'lazy'}
+                key={`${slide}-${images[photo].src}`}
+                src={images[photo].src}
+                alt={photo === 0 && !copy ? images[photo].alt : ''}
+                aria-hidden={copy || undefined}
+                loading={priority && photo === 0 && !copy ? 'eager' : 'lazy'}
                 decoding="async"
                 draggable={false}
                 className="h-full w-full shrink-0 snap-center object-cover"
@@ -131,7 +132,7 @@ export function CardPhotos({
           <button
             type="button"
             aria-label={labels.prev}
-            onClick={() => (hold(), go(index - 1))}
+            onClick={() => (hold(), prev())}
             className={`${arrow} left-2`}
           >
             <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -141,7 +142,7 @@ export function CardPhotos({
           <button
             type="button"
             aria-label={labels.next}
-            onClick={() => (hold(), go(index + 1))}
+            onClick={() => (hold(), next())}
             className={`${arrow} right-2`}
           >
             <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

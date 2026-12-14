@@ -170,7 +170,10 @@ export function PhotoViewer({
       const next = ((i % count) + count) % count
       setLevel(0)
       setIndex(next)
-      el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' })
+      /* Past the last photo (or before the first), cut straight to the other
+         end instead of rewinding through every photo in between. */
+      const wraps = next !== i
+      el.scrollTo({ left: next * el.clientWidth, behavior: wraps ? 'auto' : 'smooth' })
     },
     [count],
   )

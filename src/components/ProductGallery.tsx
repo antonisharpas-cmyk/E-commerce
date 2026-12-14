@@ -37,7 +37,7 @@ export function ProductGallery({
   const images = photosForColour(all, colour)
   const count = images.length
   const [viewing, setViewing] = useState<number | null>(null)
-  const { track, index, go, hold } = useCarousel({
+  const { track, index, go, next, prev, hold, strip } = useCarousel({
     count,
     everyMs: 3000,
     /* Stand still while the shopper is looking at a photo full screen. */
@@ -67,42 +67,47 @@ export function ProductGallery({
           className="flex snap-x snap-mandatory overflow-x-auto rounded-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-roledescription="carousel"
         >
-          {images.map((img, i) => (
-            <div
-              key={img.src}
-              className="relative aspect-3/4 w-full shrink-0 snap-center bg-paper-2"
-              role="group"
-              aria-roledescription="slide"
-              aria-label={`${labels.photo} ${i + 1} / ${count}`}
-            >
-              <button
-                type="button"
-                aria-label={`${labels.fullscreen} — ${labels.photo} ${i + 1}`}
-                onClick={() => setViewing(i)}
-                className="block h-full w-full rounded-none"
+          {strip.map(({ photo: i, copy }, slide) => {
+            const img = images[i]
+            return (
+              <div
+                key={`${slide}-${img.src}`}
+                className="relative aspect-3/4 w-full shrink-0 snap-center bg-paper-2"
+                role={copy ? undefined : 'group'}
+                aria-roledescription={copy ? undefined : 'slide'}
+                aria-label={copy ? undefined : `${labels.photo} ${i + 1} / ${count}`}
+                aria-hidden={copy || undefined}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={img.src}
-                  alt={img.alt}
-                  loading={i === 0 ? 'eager' : 'lazy'}
-                  decoding="async"
-                  draggable={false}
-                  className="h-full w-full animate-[photo-in_.35s_ease-out] object-cover"
-                />
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  tabIndex={copy ? -1 : undefined}
+                  aria-label={`${labels.fullscreen} — ${labels.photo} ${i + 1}`}
+                  onClick={() => setViewing(i)}
+                  className="block h-full w-full rounded-none"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={img.src}
+                    alt={copy ? '' : img.alt}
+                    loading={i === 0 && !copy ? 'eager' : 'lazy'}
+                    decoding="async"
+                    draggable={false}
+                    className="h-full w-full animate-[photo-in_.35s_ease-out] object-cover"
+                  />
+                </button>
+              </div>
+            )
+          })}
         </div>
 
         {count > 1 && (
           <>
-            <button type="button" aria-label={labels.prev} onClick={() => (hold(), go(index - 1))} className={`${arrow} left-3`}>
+            <button type="button" aria-label={labels.prev} onClick={() => (hold(), prev())} className={`${arrow} left-3`}>
               <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d={arrowPath.prev} />
               </svg>
             </button>
-            <button type="button" aria-label={labels.next} onClick={() => (hold(), go(index + 1))} className={`${arrow} right-3`}>
+            <button type="button" aria-label={labels.next} onClick={() => (hold(), next())} className={`${arrow} right-3`}>
               <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d={arrowPath.next} />
               </svg>

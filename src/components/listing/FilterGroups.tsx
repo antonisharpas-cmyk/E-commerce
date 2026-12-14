@@ -464,7 +464,14 @@ export function FilterGroups({
 
 /* ---------------------------------------------------- active filters --- */
 
-export type ActiveChip = { key: string; label: string; without: ListingFilters }
+export type ActiveChip = {
+  key: string
+  label: string
+  without: ListingFilters
+  /** A colour chip shows the colour itself; the name stays for screen
+   *  readers and as a tooltip. Undefined for every other chip. */
+  swatch?: string | null
+}
 
 /** Every active filter as a removable chip, in the order of the groups. */
 export function activeChips(f: ListingFilters, facets: Facets, locale: Locale, salePage: boolean): ActiveChip[] {
@@ -490,6 +497,7 @@ export function activeChips(f: ListingFilters, facets: Facets, locale: Locale, s
   for (const c of f.colours) {
     out.push({
       key: `k:${c}`,
+      swatch: facets.colours.find((x) => x.value === c)?.hex ?? null,
       label:
         facets.colours.find((x) => x.value === c)?.label ??
         c.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase()),

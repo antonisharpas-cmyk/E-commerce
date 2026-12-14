@@ -109,6 +109,24 @@ process.on('SIGTERM', () => void stop(0))
 process.on('SIGINT', () => void stop(0))
 
 async function main() {
+  /* Demo mode has its own, lighter start (no npm, no TypeScript loader). */
+  if ((process.env.DATABASE_MODE ?? '').trim().toLowerCase() === 'demo') {
+    throw new Error(
+      'DATABASE_MODE=demo starts differently. In Render → Settings → Start Command, put:\n\n' +
+        '      node --max-old-space-size=200 .demo-db/start.mjs\n',
+    )
+  }
+  /* A common mix-up: a folder in DATABASE_URL. It must be a database's
+     address; a folder belongs in EMBEDDED_DB_DIR. */
+  const url = process.env.DATABASE_URL?.trim()
+  if (url && !/^postgres(ql)?:\/\//i.test(url)) {
+    throw new Error(
+      `DATABASE_URL is "${url.length > 40 ? url.slice(0, 40) + '…' : url}", which is not a database address.\n` +
+        '  It must look like  postgresql://user:password@host/dbname?sslmode=require\n' +
+        '  (copy it from your database provider, e.g. Neon → Connection string).\n' +
+        '  A folder such as /var/data is not a database: delete DATABASE_URL, or use EMBEDDED_DB_DIR for a folder on a disk.',
+    )
+  }
   if (DIR) {
     if (ON_RENDER && DIR.startsWith('/var/data') && !existsSync('/var/data')) {
       throw new Error(

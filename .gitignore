@@ -15,6 +15,9 @@
 
 # next.js
 /.next/
+
+# demo database made by `npm run build` with DATABASE_MODE=demo
+/.demo-db/
 /out/
 
 # production

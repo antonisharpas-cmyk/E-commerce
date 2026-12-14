@@ -1,31 +1,29 @@
-# Render Blueprint — the shop as ONE web service with a persistent disk.
+# Render Blueprint — the shop as ONE web service on the FREE plan, as a demo.
 #
-# Everything the shop stores (products, stock, orders, customers, settings,
-# email history) lives in the embedded PostgreSQL on the disk, in
-# /var/data/atelier-db. It survives every deploy and restart.
+# Like SowellBites: no disk, no external database. The build makes a ready
+# demo database (catalogue, admin account, pictures — scripts/demo-db.ts) and
+# the server unpacks it on every start (scripts/demo-start.ts), all in about
+# 400 MB. Orders, customers and admin changes last until the next deploy,
+# restart or sleep; then the shop starts again from the same demo catalogue.
 #
-# First deploy: set SEED_ADMIN_PASSWORD (the admin's first password) and
-# JWT_SECRET in Render → Environment; the catalogue and the admin account
-# (admin@example.com) are created on the first start. Later deploys only add
-# what is missing — nothing is ever wiped.
+# Set SEED_ADMIN_PASSWORD (the admin's password; sign in as admin@example.com).
 #
-# A persistent disk needs a paid instance type (not "Free"), and a service
-# with a disk runs as a single copy.
+# To keep data for real later: either add a disk and use
+#   startCommand: npm start   with EMBEDDED_DB_DIR=/var/data/atelier-db
+# or a hosted PostgreSQL and use
+#   startCommand: npm start   with DATABASE_URL=postgresql://…
+# and remove DATABASE_MODE.
 services:
   - type: web
     name: atelier
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci && npm run build
-    startCommand: npm start
+    startCommand: node --max-old-space-size=200 .demo-db/start.mjs
     healthCheckPath: /en
-    disk:
-      name: atelier-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
-      - key: EMBEDDED_DB_DIR
-        value: /var/data/atelier-db
+      - key: DATABASE_MODE
+        value: demo
       - key: NODE_VERSION
         value: "22"
       - key: SEED_ADMIN_PASSWORD

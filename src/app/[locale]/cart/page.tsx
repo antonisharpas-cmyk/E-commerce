@@ -15,6 +15,7 @@ import { getCurrentUser, readCartToken } from '@/lib/auth/session'
 import { formatMoney, quoteDelivery } from '@/lib/pricing'
 import { getSetting } from '@/lib/settings'
 import { CartLines } from '@/components/CartLines'
+import { FreeDelivery } from '@/components/FreeDelivery'
 import { PromoCode } from '@/components/PromoCode'
 import { button } from '@/components/ui'
 
@@ -70,32 +71,15 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
 
       {/* free delivery progress — the threshold is admin-configurable */}
       {shipping && (
-        <div className="mt-6 rounded-2xl border border-line px-4 py-3">
-          {shipping.isFree ? (
-            <p className="text-sm text-ok">{t('cart.freeDeliveryUnlocked')}</p>
-          ) : (
-            <>
-              <p className="text-sm">
-                {t('cart.spendMoreForFree', {
-                  amount: money(shipping.spendMoreForFreeCents ?? 0),
-                })}
-              </p>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper-2">
-                <div
-                  className="h-full bg-ink transition-all"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      ((view.totals.subtotalCents - view.totals.promoCodeDiscountCents) /
-                        threshold) *
-                        100,
-                    )}%`,
-                  }}
-                />
-              </div>
-            </>
-          )}
-        </div>
+        <FreeDelivery
+          unlocked={shipping.isFree}
+          progress={(view.totals.subtotalCents - view.totals.promoCodeDiscountCents) / Math.max(1, threshold)}
+          labels={{
+            title: t('cart.freeDeliveryUnlocked'),
+            sub: t('cart.freeDeliveryUnlockedSub'),
+            remaining: t('cart.spendMoreForFree', { amount: money(shipping.spendMoreForFreeCents ?? 0) }),
+          }}
+        />
       )}
 
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">

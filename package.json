@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "tsx scripts/dev.ts",
-    "build": "next build",
+    "build": "next build && tsx scripts/demo-db.ts",
     "start": "tsx scripts/start.ts",
+    "start:demo": "node --max-old-space-size=200 .demo-db/start.mjs",
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:push": "tsx scripts/db-push.ts",

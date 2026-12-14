@@ -285,9 +285,12 @@ export function ResultsBar() {
               type="button"
               onClick={() => l.apply(chip.without)}
               aria-label={t('list.remove', { filter: chip.label })}
-              className="group inline-flex h-8 items-center gap-2 rounded-full border border-line bg-paper pl-3.5 pr-2.5 text-xs transition-colors hover:border-ink"
+              title={chip.swatch !== undefined ? chip.label : undefined}
+              className={`group inline-flex h-8 items-center gap-2 rounded-full border border-line bg-paper pr-2.5 text-xs transition-colors hover:border-ink ${
+                chip.swatch !== undefined ? 'pl-1.5' : 'pl-3.5'
+              }`}
             >
-              {chip.label}
+              {chip.swatch !== undefined ? <Swatch hex={chip.swatch} /> : chip.label}
               <svg
                 aria-hidden
                 viewBox="0 0 10 10"
@@ -371,9 +374,11 @@ export function NoResults() {
                 key={chip.key}
                 type="button"
                 onClick={() => l.apply(chip.without)}
-                className="inline-flex h-8 items-center gap-2 border border-line pl-3 pr-2.5 text-xs hover:border-ink"
+                aria-label={t('list.remove', { filter: chip.label })}
+                title={chip.swatch !== undefined ? chip.label : undefined}
+                className="inline-flex h-9 items-center gap-2 rounded-full border border-line bg-paper pl-3 pr-3 text-xs transition-colors hover:border-ink"
               >
-                {t('list.remove', { filter: chip.label })}
+                {chip.swatch !== undefined ? <Swatch hex={chip.swatch} /> : t('list.remove', { filter: chip.label })}
                 <span aria-hidden className="text-muted">
                   ×
                 </span>
@@ -383,7 +388,7 @@ export function NoResults() {
           <button
             type="button"
             onClick={() => l.apply(clearFilters(l.current))}
-            className="mt-7 inline-flex h-11 items-center bg-ink px-6 label text-paper hover:opacity-90"
+            className="mt-7 inline-flex h-11 items-center rounded-full bg-ink px-7 label text-paper transition-opacity hover:opacity-90"
           >
             {t('list.clearFilters')}
           </button>
@@ -392,5 +397,16 @@ export function NoResults() {
         <p className="mt-2 text-sm text-muted">{t('list.noResults')}</p>
       )}
     </div>
+  )
+}
+
+/** A colour dot for a chip — with a hairline so white still shows. */
+function Swatch({ hex }: { hex: string | null }) {
+  return (
+    <span
+      aria-hidden
+      className="h-5 w-5 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.14)]"
+      style={{ background: hex ?? 'repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px)' }}
+    />
   )
 }

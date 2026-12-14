@@ -219,7 +219,7 @@ export const messages = {
     'cart.applyPromo': 'Apply',
     'cart.removePromo': 'Remove',
     'cart.spendMoreForFree': 'Spend {amount} more for free delivery',
-    'cart.freeDeliveryUnlocked': 'Free delivery unlocked',
+    'cart.freeDeliveryUnlocked': 'You\'ve unlocked free delivery!',
     'cart.heldFor': 'Items are held for {minutes} minutes',
     'cart.expired': 'Your reservation expired and the bag was updated.',
     'cart.lineUnavailable': 'Only {n} available — please reduce the quantity.',
@@ -505,6 +505,7 @@ export const messages = {
     'pdp.fabric': 'Fabric',
     'pdp.care': 'Care',
     'list.fabric': 'Fabric',
+    'cart.freeDeliveryUnlockedSub': 'Nice one — delivery on this order is on us.',
   },
 
   el: {
@@ -707,7 +708,7 @@ export const messages = {
     'cart.applyPromo': 'Εφαρμογή',
     'cart.removePromo': 'Αφαίρεση',
     'cart.spendMoreForFree': 'Πρόσθεσε {amount} για δωρεάν αποστολή',
-    'cart.freeDeliveryUnlocked': 'Δωρεάν αποστολή ενεργή',
+    'cart.freeDeliveryUnlocked': 'Κέρδισες δωρεάν αποστολή!',
     'cart.heldFor': 'Τα προϊόντα κρατούνται για {minutes} λεπτά',
     'cart.expired': 'Η κράτηση έληξε και η τσάντα ενημερώθηκε.',
     'cart.lineUnavailable': 'Διαθέσιμα μόνο {n} — μείωσε την ποσότητα.',
@@ -990,6 +991,7 @@ export const messages = {
     'pdp.fabric': 'Ύφασμα',
     'pdp.care': 'Φροντίδα',
     'list.fabric': 'Ύφασμα',
+    'cart.freeDeliveryUnlockedSub': 'Τέλεια — η αποστολή αυτής της παραγγελίας είναι δική μας.',
   },
 
   ru: {
@@ -1192,7 +1194,7 @@ export const messages = {
     'cart.applyPromo': 'Применить',
     'cart.removePromo': 'Убрать',
     'cart.spendMoreForFree': 'Добавьте {amount} для бесплатной доставки',
-    'cart.freeDeliveryUnlocked': 'Бесплатная доставка активна',
+    'cart.freeDeliveryUnlocked': 'Доставка для вас — бесплатно!',
     'cart.heldFor': 'Товары забронированы на {minutes} минут',
     'cart.expired': 'Бронь истекла, корзина обновлена.',
     'cart.lineUnavailable': 'Доступно только {n} — уменьшите количество.',
@@ -1475,6 +1477,7 @@ export const messages = {
     'pdp.fabric': 'Состав',
     'pdp.care': 'Уход',
     'list.fabric': 'Материал',
+    'cart.freeDeliveryUnlockedSub': 'Отлично — доставку этого заказа мы берём на себя.',
   },
 } as const
 
