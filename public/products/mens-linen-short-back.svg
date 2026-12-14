@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img">
+
+  <defs>
+    <linearGradient id="bg-g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#f5f4f2"/>
+      <stop offset="0.55" stop-color="#e9e6e1"/>
+      <stop offset="1" stop-color="#d2cfcb"/>
+    </linearGradient>
+    <radialGradient id="spot-g" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floor-g" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg-g)"/>
+  <rect width="900" height="1200" fill="url(#spot-g)"/>
+  <defs>
+    <linearGradient id="cloth-g" x1="0.15" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#eae3d9"/>
+      <stop offset="0.45" stop-color="#e6dfd3"/>
+      <stop offset="1" stop-color="#c6c0b5"/>
+    </linearGradient>
+    <linearGradient id="fold-g" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
+    </linearGradient></defs>
+  
+  <ellipse cx="450" cy="726" rx="230" ry="28" fill="url(#floor-g)"/>
+  <path d="
+    M300 250
+    C294 452.5 262 619 256 700
+    L432 700
+    C428 619 446 570 450 500
+    C454 570 472 619 468 700
+    L644 700
+    C638 619 606 452.5 600 250 Z" fill="url(#cloth-g)"/>
+  <!-- the right half falls into shade -->
+  <path d="M450 500 C454 570 472 619 468 700
+           L644 700 C638 619 606 452.5 600 250
+           L450 250 Z" fill="url(#fold-g)"/>
+
+  <!-- waistband -->
+  <rect x="294" y="228" width="312" height="52" rx="4" fill="#c6c0b5"/>
+  <path d="M300 240 L600 240" fill="none" stroke="#a6a198" stroke-width="1.8" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+         <path d="M300 272 L600 272" fill="none" stroke="#a6a198" stroke-width="1.8" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+         <circle cx="450" cy="256" r="7" fill="#85817a" opacity="0.85"/>
+         <!-- the pleats this trouser is named for -->
+         <path d="M344 292 L340 580"
+               stroke="#a6a198" stroke-width="2.6" opacity="0.6" fill="none"/>
+         <path d="M556 292 L560 580"
+               stroke="#a6a198" stroke-width="2.6" opacity="0.6" fill="none"/>
+  
+  <!-- hems -->
+  <path d="M282 674 L414 674" fill="none" stroke="#a6a198" stroke-width="1.8" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+  <path d="M486 674 L618 674" fill="none" stroke="#a6a198" stroke-width="1.8" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+</svg>

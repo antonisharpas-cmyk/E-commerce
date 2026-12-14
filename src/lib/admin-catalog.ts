@@ -20,6 +20,8 @@
  * They are different questions and are never merged into one.
  * ========================================================================== */
 
+import { ADMIN_PAGE_SIZE, parseSort, type Sort } from '@/lib/list-sort'
+import { orderBy } from '@/lib/list-sort-sql'
 import { sql, type SQL } from 'drizzle-orm'
 import { db } from '@/db'
 import { promotionScope } from '@/lib/pricing'
@@ -79,7 +81,7 @@ export type ProductFilters = {
   /** Euros, inclusive. */
   minPrice?: number
   maxPrice?: number
-  sort?: 'newest' | 'name' | 'price-asc' | 'price-desc' | 'stock-asc'
+  sort?: Sort<ProductSortKey>
   page?: number
 }
 
@@ -103,7 +105,9 @@ export type AdminProductListRow = {
   sizesLow: number
 }
 
-export const PRODUCTS_PER_PAGE = 50
+export const PRODUCTS_PER_PAGE = ADMIN_PAGE_SIZE
+export const PRODUCT_SORTS = ['name', 'category', 'sku', 'price', 'stock', 'status', 'created'] as const
+export type ProductSortKey = (typeof PRODUCT_SORTS)[number]
 
 export async function listAdminProductRows(
   f: ProductFilters,
@@ -142,16 +146,19 @@ export async function listAdminProductRows(
   if (f.stock?.includes('low')) stockParts.push(sql`(s.available > 0 and s.sizes_low + s.sizes_out > 0)`)
   if (f.stock?.includes('sold_out')) stockParts.push(sql`s.available <= 0`)
 
-  const order =
-    f.sort === 'name'
-      ? sql`p.name->>'en' asc`
-      : f.sort === 'price-asc'
-        ? sql`coalesce(p.sale_price_cents, p.price_cents) asc, p.name->>'en'`
-        : f.sort === 'price-desc'
-          ? sql`coalesce(p.sale_price_cents, p.price_cents) desc, p.name->>'en'`
-          : f.sort === 'stock-asc'
-            ? sql`s.available asc, p.name->>'en'`
-            : sql`p.created_at desc, p.name->>'en'`
+  const order = orderBy(
+    {
+      name: sql`p.name->>'en'`,
+      category: sql`(coalesce(d.position, 0) * 10000 + c.position)`,
+      sku: sql`s.first_sku`,
+      price: sql`coalesce(p.sale_price_cents, p.price_cents)`,
+      stock: sql`s.available`,
+      status: sql`case when not p.is_active then 2 when p.availability = 'SOLD_OUT' then 1 else 0 end`,
+      created: sql`p.created_at`,
+    },
+    f.sort ?? { key: 'created', dir: 'desc' },
+    sql`p.name->>'en', p.id`,
+  )
 
   const page = Math.max(1, Math.floor(f.page ?? 1))
   const base = sql`
@@ -245,7 +252,11 @@ export type StockFilters = {
   cat?: string[]
   colour?: string[]
   size?: string[]
-  sort?: 'attention' | 'product' | 'category' | 'colour' | 'size' | 'available-asc' | 'available-desc'
+  /** Undefined = "needs attention first". */
+  sort?: Sort<StockSortKey>
+  /** Rows per page; the Stock screen uses the standard 20. A product's own
+   *  page asks for all of its sizes at once. */
+  perPage?: number
   page?: number
 }
 
@@ -268,7 +279,9 @@ export type StockRow = {
   productStatus: ProductStatus
 }
 
-export const STOCK_PER_PAGE = 100
+export const STOCK_PER_PAGE = ADMIN_PAGE_SIZE
+export const STOCK_SORTS = ['product', 'category', 'colour', 'size', 'sku', 'available', 'status'] as const
+export type StockSortKey = (typeof STOCK_SORTS)[number]
 
 /* Sizes in the order people read them (XS → XXL), not alphabetically
    (L, M, S, XL, XS). Anything unlisted — "One size", "38" — sorts after. */
@@ -361,23 +374,25 @@ export async function listStockRows(
   f: StockFilters,
   low: number,
 ): Promise<{ rows: StockRow[]; total: number; page: number; pages: number }> {
-  const order =
-    f.sort === 'product'
-      ? sql`p.name->>'en', v.color_name->>'en', v.position`
-      : f.sort === 'category'
-        ? sql`d.position, c.position, p.name->>'en', v.position`
-        : f.sort === 'colour'
-          ? sql`coalesce(v.color_name->>'en', ''), p.name->>'en', v.position`
-          : f.sort === 'size'
-            ? sql`${SIZE_RANK}, v.size, p.name->>'en'`
-            : f.sort === 'available-asc'
-              ? sql`(i.on_hand - i.reserved) asc, p.name->>'en', v.position`
-              : f.sort === 'available-desc'
-                ? sql`(i.on_hand - i.reserved) desc, p.name->>'en', v.position`
-                : /* attention: sold out first, then running low, then the rest */
-                  sql`case when (i.on_hand - i.reserved) <= 0 then 0
-                           when (i.on_hand - i.reserved) <= ${low} then 1 else 2 end,
-                      (i.on_hand - i.reserved) asc, p.name->>'en', v.position`
+  const perPage = Math.min(Math.max(1, Math.floor(f.perPage ?? STOCK_PER_PAGE)), 500)
+  const order = f.sort
+    ? orderBy(
+        {
+          product: sql`p.name->>'en'`,
+          category: sql`(coalesce(d.position, 0) * 10000 + c.position)`,
+          colour: sql`coalesce(v.color_name->>'en', '')`,
+          size: sql`${SIZE_RANK}`,
+          sku: sql`v.sku`,
+          available: sql`(i.on_hand - i.reserved)`,
+          status: sql`case when not p.is_active then 2 when p.availability = 'SOLD_OUT' then 1 else 0 end`,
+        },
+        f.sort,
+        sql`p.name->>'en', v.position, v.id`,
+      )
+    : /* attention: sold out first, then running low, then the rest */
+      sql`case when (i.on_hand - i.reserved) <= 0 then 0
+               when (i.on_hand - i.reserved) <= ${low} then 1 else 2 end,
+          (i.on_hand - i.reserved) asc, p.name->>'en', v.position, v.id`
 
   const page = Math.max(1, Math.floor(f.page ?? 1))
   const where = stockWhere(f, low, true)
@@ -412,7 +427,7 @@ export async function listStockRows(
       ${STOCK_FROM}
       where ${where}
       order by ${order}
-      limit ${STOCK_PER_PAGE} offset ${(page - 1) * STOCK_PER_PAGE}
+      limit ${perPage} offset ${(page - 1) * perPage}
     `),
   ])
 
@@ -439,7 +454,7 @@ export async function listStockRows(
   })
 
   const total = Number(countRes.rows[0]?.n ?? 0)
-  return { rows, total, page, pages: Math.max(1, Math.ceil(total / STOCK_PER_PAGE)) }
+  return { rows, total, page, pages: Math.max(1, Math.ceil(total / perPage)) }
 }
 
 /* ============================================================== facets == */
@@ -511,7 +526,12 @@ export function parseProductFilters(p: Params): ProductFilters {
     sale: pick(list(p.sale), ['on_sale', 'full_price'] as const),
     minPrice: num(p.min),
     maxPrice: num(p.max),
-    sort: (['newest', 'name', 'price-asc', 'price-desc', 'stock-asc'] as const).find((s) => s === sort),
+    /* Older links said "newest" / "name"; they still work. */
+    sort: parseSort(
+      sort === 'newest' ? 'created-desc' : sort === 'name' ? 'name-asc' : sort,
+      PRODUCT_SORTS,
+      { key: 'created', dir: 'desc' },
+    ),
     page: num(p.page),
   }
 }
@@ -527,9 +547,10 @@ export function parseStockFilters(p: Params): StockFilters {
     cat: list(p.cat).filter((id) => UUID.test(id)),
     colour: list(p.colour),
     size: list(p.size),
-    sort: (['attention', 'product', 'category', 'colour', 'size', 'available-asc', 'available-desc'] as const).find(
-      (s) => s === sort,
-    ),
+    sort:
+      !sort || sort === 'attention'
+        ? undefined
+        : parseSort(sort === 'product' ? 'product-asc' : sort === 'category' ? 'category-asc' : sort === 'colour' ? 'colour-asc' : sort === 'size' ? 'size-asc' : sort, STOCK_SORTS, { key: 'product', dir: 'asc' }),
     page: num(p.page),
   }
 }

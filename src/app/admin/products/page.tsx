@@ -17,6 +17,7 @@ import { getSettings } from '@/lib/settings'
 import { formatMoney } from '@/lib/pricing'
 import { FilterBar } from '@/components/admin/FilterBar'
 import { Empty, PageHead, Pagination, StatusBadge, StockCount, Thumb, withParams } from '@/components/admin/ui'
+import { SortHeader } from '@/components/SortHeader'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,6 +34,8 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
     catalogueFacets(),
   ])
   const filtered = Object.keys(sp).some((k) => k !== 'sort' && k !== 'page' && sp[k])
+  const sort = filters.sort ?? { key: 'created', dir: 'desc' }
+  const sortHref = (v: string) => withParams('/admin/products', sp, { sort: v, page: null })
 
   return (
     <>
@@ -83,11 +86,14 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
           },
         ]}
         sorts={[
-          { value: 'newest', label: 'Newest first' },
-          { value: 'name', label: 'Name A–Z' },
+          { value: 'created-desc', label: 'Newest first' },
+          { value: 'created-asc', label: 'Oldest first' },
+          { value: 'name-asc', label: 'Name A–Z' },
+          { value: 'name-desc', label: 'Name Z–A' },
           { value: 'price-asc', label: 'Price, low to high' },
           { value: 'price-desc', label: 'Price, high to low' },
           { value: 'stock-asc', label: 'Least stock first' },
+          { value: 'stock-desc', label: 'Most stock first' },
         ]}
       />
 
@@ -105,18 +111,17 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
           )}
         </Empty>
       ) : (
-        <div className="border border-line bg-paper">
+        <div className="rounded-2xl border border-line bg-paper">
           <div
-            aria-hidden
             className="hidden grid-cols-[3rem_minmax(0,2.4fr)_minmax(0,1.2fr)_minmax(0,1fr)_7rem_6.5rem_8rem] gap-4 border-b border-line px-4 py-3 label text-muted lg:grid"
           >
             <span />
-            <span>Product</span>
-            <span>Category</span>
-            <span>SKU</span>
-            <span className="text-right">Price</span>
-            <span className="text-right">Available</span>
-            <span>Status</span>
+            <span><SortHeader label="Product" k="name" sort={sort} href={sortHref} /></span>
+            <span><SortHeader label="Category" k="category" sort={sort} href={sortHref} /></span>
+            <span><SortHeader label="SKU" k="sku" sort={sort} href={sortHref} /></span>
+            <span className="text-right"><SortHeader label="Price" k="price" sort={sort} first="desc" align="right" href={sortHref} /></span>
+            <span className="text-right"><SortHeader label="Available" k="stock" sort={sort} first="desc" align="right" href={sortHref} /></span>
+            <span><SortHeader label="Status" k="status" sort={sort} href={sortHref} /></span>
           </div>
           <ul className="divide-y divide-[var(--color-line)]">
             {rows.map((row) => (

@@ -39,6 +39,7 @@ export type EmailCategory = 'essential' | 'lifecycle' | 'marketing'
 export type TemplateKey =
   | 'auth_verification'
   | 'auth_existing_account'
+  | 'auth_email_change'
   | 'auth_password_reset'
   | 'security_password_changed'
   | 'welcome'
@@ -156,7 +157,7 @@ export type TemplateDef = {
   words: Record<Locale, Words>
 }
 
-const ORDER_NOTE = 'Sends automatically once checkout and orders are switched on.'
+const ORDER_NOTE = 'Sent by itself when the order reaches this step (staff move orders on in Admin → Orders).'
 
 export const TEMPLATES: TemplateDef[] = [
   /* ------------------------------------------------------ account --- */
@@ -192,7 +193,7 @@ export const TEMPLATES: TemplateDef[] = [
     trigger: 'Someone registers with an email that already has an account',
     ctaUrl: 'sign_in_url',
     variables: ['customer_name', 'sign_in_url', 'contact_url'],
-    note: 'Sent instead of a code, so the registration form never reveals whether an email already has an account.',
+    note: 'Not sent at the moment: the sign-up form now tells the person the email already has an account.',
     words: {
       en: {
         subject: 'Your Atelier account',
@@ -208,6 +209,29 @@ export const TEMPLATES: TemplateDef[] = [
         subject: 'Ваш аккаунт Atelier',
         body: 'Здравствуйте, {{customer_name}}!\n\nКто-то — скорее всего вы — попытался создать аккаунт Atelier с этим адресом. Аккаунт у вас уже есть, поэтому новый не создан.\n\nЕсли это были вы, просто войдите. Если нет — проигнорируйте письмо, ваш аккаунт не изменился.',
         cta: 'Войти',
+      },
+    },
+  },
+  {
+    key: 'auth_email_change',
+    name: 'Confirm a new email address',
+    category: 'essential',
+    required: true,
+    defaultEnabled: true,
+    trigger: 'A customer changes their email in My Account, or signs in after staff changed it',
+    variables: ['code', 'minutes', 'customer_name'],
+    words: {
+      en: {
+        subject: '{{code}} is your Atelier confirmation code',
+        body: 'Hi {{customer_name}},\n\nYour code to confirm this email address is\n\n{{code}}\n\nIt expires in {{minutes}} minutes. Until you enter it, your account keeps using its current email.\n\nIf you did not ask for this, ignore this email — nothing changes.',
+      },
+      el: {
+        subject: '{{code}}: ο κωδικός επιβεβαίωσης για το Atelier',
+        body: 'Γεια σου {{customer_name}},\n\nΟ κωδικός για να επιβεβαιώσεις αυτό το email είναι\n\n{{code}}\n\nΛήγει σε {{minutes}} λεπτά. Μέχρι να τον βάλεις, ο λογαριασμός σου κρατά το τωρινό email.\n\nΑν δεν το ζήτησες, αγνόησε αυτό το email — δεν αλλάζει τίποτα.',
+      },
+      ru: {
+        subject: '{{code}} — ваш код подтверждения Atelier',
+        body: 'Здравствуйте, {{customer_name}}!\n\nКод для подтверждения этого адреса\n\n{{code}}\n\nОн действует {{minutes}} минут. Пока вы его не введёте, в аккаунте остаётся прежний адрес.\n\nЕсли вы этого не запрашивали, проигнорируйте письмо — ничего не изменится.',
       },
     },
   },
@@ -517,9 +541,9 @@ function orderTemplates(): TemplateDef[] {
   const view = { en: 'View my order', el: 'Η παραγγελία μου', ru: 'Мой заказ' }
   return [
     base('order_received', 'Order received', 'Order placed', ['order_total', 'order_items'], {
-      en: { subject: 'Order {{order_number}} received', body: 'Thanks {{customer_name}}, we have your order.\n\nOrder: {{order_number}}\nTotal: {{order_total}}\n\n{{order_items}}\n\nWe’ll email you again as it moves along.', cta: view.en },
-      el: { subject: 'Λάβαμε την παραγγελία {{order_number}}', body: 'Ευχαριστούμε {{customer_name}}, λάβαμε την παραγγελία σου.\n\nΠαραγγελία: {{order_number}}\nΣύνολο: {{order_total}}\n\n{{order_items}}\n\nΘα σε ενημερώνουμε σε κάθε βήμα.', cta: view.el },
-      ru: { subject: 'Заказ {{order_number}} получен', body: 'Спасибо, {{customer_name}}, мы получили ваш заказ.\n\nЗаказ: {{order_number}}\nСумма: {{order_total}}\n\n{{order_items}}\n\nМы напишем, когда он будет продвигаться.', cta: view.ru },
+      en: { subject: 'Order {{order_number}} received', body: 'Thanks {{customer_name}}, your order is confirmed and paid.\n\nOrder: {{order_number}}\nTotal paid: {{order_total}}\n\n{{order_items}}\n\nWe’ll email you again as it moves along.', cta: view.en },
+      el: { subject: 'Λάβαμε την παραγγελία {{order_number}}', body: 'Ευχαριστούμε {{customer_name}}, η παραγγελία σου επιβεβαιώθηκε και πληρώθηκε.\n\nΠαραγγελία: {{order_number}}\nΠοσό πληρωμής: {{order_total}}\n\n{{order_items}}\n\nΘα σε ενημερώνουμε σε κάθε βήμα.', cta: view.el },
+      ru: { subject: 'Заказ {{order_number}} получен', body: 'Спасибо, {{customer_name}}, ваш заказ подтверждён и оплачен.\n\nЗаказ: {{order_number}}\nОплачено: {{order_total}}\n\n{{order_items}}\n\nМы напишем, когда он будет продвигаться.', cta: view.ru },
     }),
     base('payment_confirmed', 'Payment confirmed', 'Payment succeeded', ['order_total'], {
       en: { subject: 'Payment received for {{order_number}}', body: 'We’ve received your payment of {{order_total}} for order {{order_number}}. We’re getting it ready.', cta: view.en },

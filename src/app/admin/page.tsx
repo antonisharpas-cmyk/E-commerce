@@ -48,7 +48,7 @@ export default async function AdminOverviewPage() {
     getToday(),
     inboxCounts(),
     listInbox({ status: 'OPEN' }),
-    listStockRows({ view: 'attention', sort: 'attention' }, low),
+    listStockRows({ view: 'attention' }, low),
     customerActivity(),
   ])
 
@@ -60,7 +60,7 @@ export default async function AdminOverviewPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Orders" value={today.orders} />
           <Stat label="Revenue" value={formatMoney(today.revenueCents, 'en')} />
-          <Stat label="New customers" value={today.newCustomers} />
+          <Stat label="New customers" value={today.newCustomers} href="/admin/customers" />
           <Stat
             label="Open conversations"
             value={support.open}
@@ -82,7 +82,7 @@ export default async function AdminOverviewPage() {
         }
       >
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <Stat label="New customers today" value={activity.newCustomers} />
+          <Stat label="New customers today" value={activity.newCustomers} href="/admin/customers" />
           <Stat
             label="Open conversations"
             value={activity.openConversations}
@@ -121,7 +121,7 @@ export default async function AdminOverviewPage() {
 
       <Group title="Needs attention">
         <div className="grid gap-6 xl:grid-cols-2">
-          <div className="border border-line bg-paper">
+          <div className="rounded-2xl border border-line bg-paper">
             <div className="flex items-baseline justify-between border-b border-line px-5 py-3.5">
               <h3 className="font-semibold">Customers waiting</h3>
               <Link href="/admin/support" className="label text-muted hover:text-ink">
@@ -150,7 +150,7 @@ export default async function AdminOverviewPage() {
             )}
           </div>
 
-          <div className="border border-line bg-paper">
+          <div className="rounded-2xl border border-line bg-paper">
             <div className="flex items-baseline justify-between border-b border-line px-5 py-3.5">
               <h3 className="font-semibold">Restock</h3>
               <Link href="/admin/stock?view=attention" className="label text-muted hover:text-ink">
@@ -186,7 +186,7 @@ export default async function AdminOverviewPage() {
           {today.failedEmails7d.length === 0 ? (
             <p className="text-xs text-muted">✓ Every email in the last 7 days went out.</p>
           ) : (
-            <div className="border border-sale/40 bg-paper">
+            <div className="rounded-2xl border border-sale/40 bg-paper">
               <h3 className="border-b border-line px-5 py-3.5 font-semibold text-sale">
                 {today.failedEmails7d.length} email{today.failedEmails7d.length === 1 ? '' : 's'} did not go out (last 7 days)
               </h3>

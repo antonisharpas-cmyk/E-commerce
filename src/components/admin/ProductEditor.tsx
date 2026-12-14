@@ -79,7 +79,7 @@ export function StatusControl({ productId, status }: { productId: string; status
           return (
             <label
               key={s.value}
-              className={`relative flex cursor-pointer flex-col gap-1.5 border p-4 transition-colors ${
+              className={`rounded-xl relative flex cursor-pointer flex-col gap-1.5 border p-4 transition-colors ${
                 on ? 'border-ink bg-paper' : 'border-line bg-paper hover:border-ink-soft'
               } ${saving ? 'cursor-wait' : ''}`}
             >
@@ -167,7 +167,7 @@ export function PriceEditor({
   return (
     <form onSubmit={save} className="max-w-xl space-y-5" noValidate>
       {error && (
-        <p role="alert" className="border border-sale/40 bg-sale/5 px-4 py-3 text-sm text-sale">
+        <p role="alert" className="rounded-2xl border border-sale/40 bg-sale/5 px-4 py-3 text-sm text-sale">
           {error}
         </p>
       )}

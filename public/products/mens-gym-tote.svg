@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img">
+
+  <defs>
+    <linearGradient id="bg-g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#f5f4f2"/>
+      <stop offset="0.55" stop-color="#e9e6e1"/>
+      <stop offset="1" stop-color="#d2cfcb"/>
+    </linearGradient>
+    <radialGradient id="spot-g" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floor-g" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg-g)"/>
+  <rect width="900" height="1200" fill="url(#spot-g)"/>
+  <defs>
+    <linearGradient id="cloth-g" x1="0.15" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#555e72"/>
+      <stop offset="0.45" stop-color="#25304a"/>
+      <stop offset="1" stop-color="#202940"/>
+    </linearGradient>
+    <linearGradient id="fold-g" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
+    </linearGradient></defs>
+  
+  <ellipse cx="450" cy="950" rx="250" ry="26" fill="url(#floor-g)"/>
+  <!-- handles behind the body -->
+  <path d="M352 400 C352 250 548 250 548 400" fill="none" stroke="#202940" stroke-width="22" stroke-linecap="round"/>
+  <path d="M352 400 C352 262 548 262 548 400" fill="none" stroke="#25304a" stroke-width="10" stroke-linecap="round" opacity="0.5"/>
+  <!-- body -->
+  <path d="M268 396 L632 396 C644 560 648 760 640 920 L260 920 C252 760 256 560 268 396 Z"
+        fill="url(#cloth-g)"/>
+  <path d="M450 396 L632 396 C644 560 648 760 640 920 L450 920 Z" fill="url(#fold-g)"/>
+  <!-- canvas weave -->
+  <path d="M264 420 L636 420" stroke="#666e80" stroke-width="1" opacity="0.18"/><path d="M264 456 L636 456" stroke="#666e80" stroke-width="1" opacity="0.18"/><path d="M264 492 L636 492" stroke="#666e80" stroke-width="1" opacity="0.18"/><path d="M264 528 L636 528" stroke="#666e80" stroke-width="1" opacity="0.18"/><path d="M264 564 L636 564" stroke="#666e80" stroke-width="1" opacity="0.18"/><path d="M264 600 L636 600" stroke="#666e80" stroke-width="1" opacity="0.18"/><path d="M264 636 L636 636" stroke="#666e80" stroke-width="1" opacity="0.18"/><path d="M264 672 L636 672" stroke="#666e80" stroke-width="1" opacity="0.18"/><path d="M264 708 L636 708" stroke="#666e80" stroke-width="1" opacity="0.18"/><path d="M264 744 L636 744" stroke="#666e80" stroke-width="1" opacity="0.18"/><path d="M264 780 L636 780" stroke="#666e80" stroke-width="1" opacity="0.18"/><path d="M264 816 L636 816" stroke="#666e80" stroke-width="1" opacity="0.18"/><path d="M264 852 L636 852" stroke="#666e80" stroke-width="1" opacity="0.18"/><path d="M264 888 L636 888" stroke="#666e80" stroke-width="1" opacity="0.18"/>
+  <path d="M272 404 L628 404" fill="none" stroke="#666e80" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+  <path d="M268 906 L632 906" fill="none" stroke="#666e80" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+  <rect x="348" y="398" width="16" height="34" fill="#7c8392" opacity="0.5"/>
+  <rect x="536" y="398" width="16" height="34" fill="#7c8392" opacity="0.5"/>
+</svg>

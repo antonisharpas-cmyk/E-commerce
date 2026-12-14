@@ -119,6 +119,19 @@ export const users = pgTable(
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
     /* The language the customer registered in — every email to them uses it. */
     locale: varchar('locale', { length: 5 }).notNull().default('en'),
+    /* A new address the customer asked for in My Account, waiting for its
+       6-digit code. The current email stays in force until then. */
+    pendingEmail: varchar('pending_email', { length: 255 }),
+    /* Staff changed this email in the admin: the customer confirms it with a
+       code at their next sign-in before they get in. */
+    emailUnverified: boolean('email_unverified').notNull().default(false),
+    /* Communication choices (My account → My details). Offers by EMAIL is the
+       newsletter subscription itself (newsletter_subscribers); these are the
+       rest. "News" is shop news and greetings (e.g. Happy New Year) — not
+       offers — and is on unless the customer turns it off. */
+    offersSms: boolean('offers_sms').notNull().default(false),
+    newsEmail: boolean('news_email').notNull().default(true),
+    newsSms: boolean('news_sms').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -477,6 +490,12 @@ export const orders = pgTable(
     promoCodeId: uuid('promo_code_id'),
     promoCodeSnapshot: jsonb('promo_code_snapshot').$type<Record<string, unknown>>(),
 
+    /* The bag this order was paid from: its held stock becomes the sale when
+       Stripe confirms the payment, and the bag is emptied then. */
+    cartId: uuid('cart_id'),
+    /* BoxNow parcel number, entered by staff when it is sent. */
+    trackingNumber: varchar('tracking_number', { length: 80 }),
+    trackingUrl: text('tracking_url'),
     customerNote: text('customer_note'),
     adminNote: text('admin_note'),
     locale: varchar('locale', { length: 5 }).notNull().default('en'),

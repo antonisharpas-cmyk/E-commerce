@@ -51,7 +51,7 @@ export function SupportAutoReply({ initial }: { initial: Values }) {
   }
 
   return (
-    <section className="mb-4 border border-line bg-paper">
+    <section className="rounded-2xl mb-4 border border-line bg-paper">
       <button
         type="button"
         aria-expanded={open}

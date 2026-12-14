@@ -34,6 +34,8 @@ export const SETTING_DEFAULTS: {
   support_auto_reply_ru: string
   marketing_cooldown_hours: number
   email_test_address: string
+  tracking_url_template: string
+  require_email_code: boolean
 } = {
   /* Free delivery over this amount, in cents. Section 14: NOT hardcoded —
      this is only the value used before an admin has ever saved one. */
@@ -79,6 +81,12 @@ export const SETTING_DEFAULTS: {
   marketing_cooldown_hours: 20,
   /* Where "Send test email" goes — and the only address it can go to. */
   email_test_address: '',
+  /* BoxNow parcel link in the "sent" email and on the order page. {number}
+     is replaced by the parcel number; empty = the number is shown alone. */
+  tracking_url_template: '',
+  /* New accounts confirm their email with a 6-digit code. Switch off only
+     while the site cannot send email: accounts are then created at once. */
+  require_email_code: true,
 }
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS

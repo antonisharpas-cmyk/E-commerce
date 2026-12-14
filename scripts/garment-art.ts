@@ -29,6 +29,10 @@ export type GarmentKind =
   | 'dress'
   | 'socks'
   | 'tote'
+  | 'sneaker'
+  | 'runner'
+  | 'chelsea-boot'
+  | 'slide'
 
 export type View = 'front' | 'back'
 
@@ -480,6 +484,66 @@ function toteArt(id: string, p: Palette) {
   <rect x="536" y="398" width="16" height="34" fill="${p.detail}" opacity="0.5"/>`
 }
 
+
+/* --------------------------------------------------------------- shoes -- */
+
+/* Footwear is drawn in profile, toe to the right; the "back" view is the
+   other side of the same shoe (mirrored), which is how shoe shops shoot it. */
+function shoeArt(id: string, p: Palette, style: 'sneaker' | 'runner' | 'chelsea-boot' | 'slide', view: View) {
+  const sole = style === 'runner' ? '#f2f0ec' : style === 'chelsea-boot' ? '#2a2622' : '#f6f4f0'
+  const soleEdge = shade(sole, isDark(sole) ? 0.18 : -0.16)
+  let art: string
+  if (style === 'slide') {
+    art = `
+    <path d="M120 760 C120 730 150 718 190 716 L700 708 C760 708 790 730 790 752 C790 776 762 790 720 790 L190 796 C148 796 120 786 120 760 Z" fill="${sole}"/>
+    <path d="M120 760 C120 786 148 796 190 796 L720 790 C762 790 790 776 790 752" fill="none" stroke="${soleEdge}" stroke-width="10"/>
+    <path d="M150 716 L700 708" stroke="${shade(sole, -0.08)}" stroke-width="6"/>
+    <path d="M330 716 C330 600 380 548 470 540 C560 532 620 580 640 712 Z" fill="url(#cloth-${id})"/>
+    <path d="M470 540 C560 532 620 580 640 712 L520 714 C520 640 500 580 470 540 Z" fill="url(#fold-${id})"/>
+    ${stitch('M346 700 C350 612 392 566 470 558 C548 552 600 594 622 700', p, 2)}`
+  } else if (style === 'chelsea-boot') {
+    art = `
+    <path d="M150 770 L150 740 L770 740 C790 740 800 752 796 770 Z" fill="${sole}"/>
+    <rect x="150" y="740" width="150" height="56" fill="${sole}"/>
+    <path d="M150 796 L300 796 L300 770 L796 770" fill="none" stroke="${soleEdge}" stroke-width="6"/>
+    <path d="M190 740 L190 300 C190 280 205 268 225 268 L430 268 C450 268 460 282 460 300 L466 520
+             C560 540 680 590 750 660 C780 690 782 720 770 740 Z" fill="url(#cloth-${id})"/>
+    <path d="M466 520 C560 540 680 590 750 660 C780 690 782 720 770 740 L470 740 Z" fill="url(#fold-${id})"/>
+    <path d="M300 300 L300 560 C300 600 330 620 360 620 C390 620 420 600 420 560 L420 300 Z" fill="${p.deeper}" opacity="0.85"/>
+    ${Array.from({ length: 9 }, (_, i) => `<path d="M${310 + i * 12} 304 L${310 + i * 12} 600" stroke="${p.detail}" stroke-width="2" opacity="0.35"/>`).join('')}
+    <path d="M410 268 L410 214 C410 200 426 196 432 210 L444 268" fill="none" stroke="${p.deeper}" stroke-width="14" stroke-linejoin="round"/>
+    ${stitch('M200 720 L760 724', p, 2)}`
+  } else {
+    const runner = style === 'runner'
+    const soleTop = runner ? 690 : 700
+    art = `
+    <path d="M128 ${soleTop} L780 ${soleTop} C800 ${soleTop} 808 ${soleTop + 24} 800 ${soleTop + 46}
+             C796 ${soleTop + 64} 780 ${soleTop + 74} 756 ${soleTop + 74} L160 ${soleTop + 74}
+             C136 ${soleTop + 74} 120 ${soleTop + 60} 120 ${soleTop + 40} C120 ${soleTop + 18} 124 ${soleTop} 128 ${soleTop} Z" fill="${sole}"/>
+    ${runner
+      ? `<path d="M130 ${soleTop + 40} C220 ${soleTop + 10} 300 ${soleTop + 66} 400 ${soleTop + 36} C500 ${soleTop + 6} 600 ${soleTop + 62} 790 ${soleTop + 30}" fill="none" stroke="${p.base}" stroke-width="8" opacity="0.6"/>`
+      : `<path d="M124 ${soleTop + 22} L796 ${soleTop + 22}" stroke="${soleEdge}" stroke-width="4"/>`}
+    <path d="M122 ${soleTop + 50} C130 ${soleTop + 70} 150 ${soleTop + 74} 170 ${soleTop + 74} L756 ${soleTop + 74} C780 ${soleTop + 74} 796 ${soleTop + 64} 800 ${soleTop + 46}" fill="none" stroke="${soleEdge}" stroke-width="8"/>
+    <path d="M150 ${soleTop} L150 560 C150 520 176 496 214 494 L300 500 C330 502 352 520 372 548 L452 470
+             C470 452 504 456 516 478 L548 540 C636 556 724 598 768 652 C786 674 786 ${soleTop - 8} 778 ${soleTop} Z" fill="url(#cloth-${id})" stroke="${p.seam}" stroke-width="2.5" stroke-opacity="0.6"/>
+    <path d="M548 540 C636 556 724 598 768 652 C786 674 786 ${soleTop - 8} 778 ${soleTop} L560 ${soleTop} Z" fill="url(#fold-${id})"/>
+    <path d="M150 ${soleTop - 6} L150 600 C210 600 250 620 270 ${soleTop - 6} Z" fill="${p.dark}" opacity="0.55"/>
+    <path d="M600 ${soleTop} C640 640 700 620 776 660" fill="none" stroke="${p.seam}" stroke-width="3" opacity="0.6"/>
+    ${stitch(`M620 ${soleTop - 4} C650 650 700 634 770 666`, p, 2)}
+    ${Array.from({ length: 5 }, (_, i) => {
+      const x = 392 + i * 30
+      const y = 540 - i * 14
+      return `<path d="M${x} ${y} L${x + 46} ${y + 26}" stroke="${shade(sole, -0.04)}" stroke-width="7" stroke-linecap="round"/>`
+    }).join('')}
+    <path d="M250 560 C330 590 420 640 520 ${soleTop - 10}" fill="none" stroke="${p.detail}" stroke-width="${runner ? 10 : 6}" opacity="0.55" stroke-linecap="round"/>
+    ${runner ? Array.from({ length: 30 }, (_, i) => `<circle cx="${560 + (i % 10) * 18}" cy="${590 + Math.floor(i / 10) * 18}" r="2.4" fill="${p.seam}" opacity="0.45"/>`).join('') : ''}
+    ${stitch(`M160 ${soleTop - 10} L770 ${soleTop - 10}`, p, 2)}`
+  }
+  const shadow = `<ellipse cx="455" cy="812" rx="350" ry="22" fill="#000" opacity="0.12"/>`
+  const group = view === 'back' ? `<g transform="translate(900 0) scale(-1 1)">${art}</g>` : `<g>${art}</g>`
+  return `${shadow}<g transform="translate(0 -60)">${group}</g>`
+}
+
 /* ------------------------------------------------------------------ api -- */
 
 export function garmentSvg(
@@ -533,6 +597,12 @@ export function garmentSvg(
       break
     case 'tote':
       body = toteArt(id, p)
+      break
+    case 'sneaker':
+    case 'runner':
+    case 'chelsea-boot':
+    case 'slide':
+      body = shoeArt(id, p, kind, view)
       break
   }
 

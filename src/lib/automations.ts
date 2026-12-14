@@ -31,6 +31,8 @@
  * template in email-templates.ts — nothing else changes.
  * ========================================================================== */
 
+import { ADMIN_PAGE_SIZE, type Sort } from '@/lib/list-sort'
+import { orderBy } from '@/lib/list-sort-sql'
 import { and, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import {
@@ -545,7 +547,7 @@ async function prepareOrder(job: Job, now: Date): Promise<Prepared> {
     send: {
       order_number: order.orderNumber,
       order_total: formatMoney(order.totalCents, locale),
-      order_url: siteUrl(`/${locale}/account`),
+      order_url: (await import('@/lib/orders')).orderUrl(order, locale),
       order_items: items.map((i) => ({
         name: i.productName,
         image: i.imageUrl,
@@ -654,7 +656,16 @@ export type ActivityRow = {
 
 /** Email Activity: every automation job (scheduled, sent, skipped …) and
  *  every other email sent (codes, transcripts, campaigns), newest first. */
-export async function emailActivity(opts: { status?: string; kind?: string; q?: string; page?: number }) {
+export const ACTIVITY_SORTS = ['email', 'recipient', 'subject', 'triggered', 'scheduled', 'sent', 'status', 'when'] as const
+
+export async function emailActivity(opts: {
+  status?: string
+  kind?: string
+  q?: string
+  page?: number
+  sort?: Sort<(typeof ACTIVITY_SORTS)[number]>
+}) {
+  const sort = opts.sort ?? { key: 'when', dir: 'desc' }
   const page = Math.max(1, Math.floor(opts.page ?? 1))
   const q = opts.q?.trim().toLowerCase().slice(0, 120)
   const pat = q ? `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null
@@ -676,10 +687,23 @@ export async function emailActivity(opts: { status?: string; kind?: string; q?: 
       ${opts.status ? sql`and status = ${opts.status}` : sql``}
       ${opts.kind ? sql`and kind = ${opts.kind}` : sql``}
       ${pat ? sql`and (lower(recipient) like ${pat} or lower(coalesce(subject, '')) like ${pat} or lower(coalesce(name, '')) like ${pat})` : sql``}
-    order by sort_at desc
-    limit 50 offset ${(page - 1) * 50}`)
+    order by ${orderBy(
+      {
+        email: sql`kind`,
+        recipient: sql`lower(recipient)`,
+        subject: sql`lower(subject)`,
+        triggered: sql`"triggeredAt"`,
+        scheduled: sql`"scheduledAt"`,
+        sent: sql`"sentAt"`,
+        status: sql`status`,
+        when: sql`sort_at`,
+      },
+      sort,
+      sql`sort_at desc, id`,
+    )}
+    limit ${ADMIN_PAGE_SIZE} offset ${(page - 1) * ADMIN_PAGE_SIZE}`)
   const total = Number(res.rows[0]?.total ?? 0)
-  return { rows: res.rows, total, page, pages: Math.max(1, Math.ceil(total / 50)) }
+  return { rows: res.rows, total, page, pages: Math.max(1, Math.ceil(total / ADMIN_PAGE_SIZE)) }
 }
 
 /** The dashboard's Customer Activity numbers. */

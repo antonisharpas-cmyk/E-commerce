@@ -9,6 +9,9 @@
 
 import { z } from 'zod'
 import { AccountError, login } from '@/lib/auth/account'
+import { codeSent, errorResponse, sendCode } from '@/lib/auth/code-http'
+import { issueEmailCodeForUser } from '@/lib/auth/otp'
+import { sign } from '@/lib/signed'
 import { readCartToken, setSessionCookie } from '@/lib/auth/session'
 import { mergeGuestCart } from '@/lib/cart'
 import { mergeGuestViews } from '@/lib/views'
@@ -52,6 +55,20 @@ export async function POST(request: Request) {
 
     return json({ ok: true, user: { firstName: user.firstName, email: user.email } })
   } catch (err) {
+    /* Staff changed this email: right password, but the new address must be
+       confirmed with a code before the customer gets in. */
+    if (err instanceof AccountError && err.code === 'EMAIL_UNVERIFIED' && err.pendingUser) {
+      const u = err.pendingUser
+      try {
+        const { id, code } = await issueEmailCodeForUser(u.id, u.email, 'login')
+        if (!(await sendCode('auth_email_change', u.email, u.locale, code, u.firstName))) {
+          return json({ ok: false, error: 'email_send_failed' }, 502)
+        }
+        return codeSent({ c: id, sig: sign('login-code', id), email: u.email, code })
+      } catch (inner) {
+        return errorResponse(inner, 'api/auth/login')
+      }
+    }
     if (err instanceof AccountError) {
       const status = err.code === 'LOCKED_OUT' ? 429 : 401
       return json(

@@ -11,7 +11,7 @@ export default function NotFound() {
           </h1>
           <Link
             href="/"
-            className="mt-6 inline-block border border-ink px-6 py-3 label hover:bg-ink hover:text-paper"
+            className="rounded-xl mt-6 inline-block border border-ink px-6 py-3 label hover:bg-ink hover:text-paper"
           >
             Back to the shop
           </Link>

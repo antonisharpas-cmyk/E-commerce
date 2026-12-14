@@ -22,6 +22,8 @@ export default async function AdminSettingsPage() {
     'order_number_prefix',
     'support_email',
     'support_idle_minutes',
+    'tracking_url_template',
+    'require_email_code',
   ])
 
   return (

@@ -53,12 +53,14 @@ function ago(iso: string, now: number) {
 export function SupportInbox({
   initialStatus,
   initialRows,
+  initialPages,
   initialCounts,
   initialThread,
   serviceName,
 }: {
   initialStatus: Tab
   initialRows: InboxRow[]
+  initialPages?: number
   initialCounts: { open: number; unread: number }
   initialThread: Thread | null
   serviceName: string
@@ -67,6 +69,10 @@ export function SupportInbox({
   const pathname = usePathname()
   const [status, setStatus] = useState(initialStatus)
   const [rows, setRows] = useState(initialRows)
+  /* 20 a page; newest activity first unless another order is picked. */
+  const [page, setPage] = useState(1)
+  const [pages, setPages] = useState(initialPages ?? 1)
+  const [sort, setSort] = useState('activity-desc')
   const [counts, setCounts] = useState(initialCounts)
   const [thread, setThread] = useState<Thread | null>(initialThread)
   const [selected, setSelected] = useState<string | null>(initialThread?.conversation.id ?? null)
@@ -79,12 +85,19 @@ export function SupportInbox({
   const listEnd = useRef<HTMLDivElement>(null)
   const replyRef = useRef<HTMLTextAreaElement>(null)
 
-  const loadList = useCallback(async (which: Tab) => {
+  /* The current page and order, read by the polling timer without
+     restarting it on every change. */
+  const view = useRef({ page: 1, sort: 'activity-desc' })
+  const loadList = useCallback(async (which: Tab, next?: { page?: number; sort?: string }) => {
+    if (next) view.current = { ...view.current, ...next }
+    const { page: p, sort: s } = view.current
     try {
-      const res = await fetch(`/api/admin/support?status=${which}`, { cache: 'no-store' })
+      const res = await fetch(`/api/admin/support?status=${which}&page=${p}&sort=${encodeURIComponent(s)}`, { cache: 'no-store' })
       if (!res.ok) return
-      const data = (await res.json()) as { rows: InboxRow[]; counts: { open: number; unread: number } }
+      const data = (await res.json()) as { rows: InboxRow[]; pages: number; page: number; counts: { open: number; unread: number } }
       setRows(data.rows)
+      setPages(data.pages)
+      setPage(data.page)
       setCounts(data.counts)
     } catch {
       /* next tick */
@@ -134,7 +147,7 @@ export function SupportInbox({
 
   function switchTab(next: Tab) {
     setStatus(next)
-    void loadList(next)
+    void loadList(next, { page: 1 })
   }
 
   async function send(e?: React.FormEvent) {
@@ -180,7 +193,7 @@ export function SupportInbox({
   const idleLeft = c && c.status === 'OPEN' ? Math.max(0, thread!.idleMinutes * 60_000 - (now - Date.parse(c.lastActivityAt))) : 0
 
   return (
-    <div className="grid h-[calc(100vh-13rem)] min-h-[32rem] border border-line bg-paper md:grid-cols-[20rem_minmax(0,1fr)]">
+    <div className="rounded-2xl grid h-[calc(100vh-13rem)] min-h-[32rem] border border-line bg-paper md:grid-cols-[20rem_minmax(0,1fr)]">
       {/* ------------------------------------------------------------ list */}
       <aside className={`flex min-h-0 flex-col border-line md:border-r ${selected ? 'hidden md:flex' : 'flex'}`}>
         <div role="tablist" className="flex border-b border-line">
@@ -196,6 +209,24 @@ export function SupportInbox({
             </button>
           ))}
         </div>
+        <label className="flex items-center gap-2 border-b border-line px-4 py-2 text-xs">
+          <span className="label text-muted">Sort</span>
+          <select
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value)
+              void loadList(status, { sort: e.target.value, page: 1 })
+            }}
+            className="min-w-0 flex-1 border border-line bg-paper px-2 py-1.5 text-xs outline-none focus:border-ink"
+          >
+            <option value="activity-desc">Latest activity first</option>
+            <option value="activity-asc">Oldest activity first</option>
+            <option value="opened-desc">Newest conversation first</option>
+            <option value="unread-desc">Most unread first</option>
+            <option value="name-asc">Name A–Z</option>
+            <option value="name-desc">Name Z–A</option>
+          </select>
+        </label>
         <ul className="min-h-0 flex-1 divide-y divide-[var(--color-line)] overflow-y-auto">
           {rows.length === 0 && (
             <li className="px-5 py-10 text-center text-sm text-muted">
@@ -220,7 +251,7 @@ export function SupportInbox({
                 </span>
                 <span className="flex items-center gap-1.5 text-xs text-muted">
                   {r.email && r.name && <span className="truncate">{r.email}</span>}
-                  <span className="shrink-0 border border-line px-1 text-[10px] uppercase tracking-wide">
+                  <span className="rounded-xl shrink-0 border border-line px-1 text-[10px] uppercase tracking-wide">
                     {r.signedIn ? 'Signed in' : 'Guest'}
                   </span>
                   {status === 'ALL' && (
@@ -244,6 +275,29 @@ export function SupportInbox({
             </li>
           ))}
         </ul>
+        {pages > 1 && (
+          <nav aria-label="Pages" className="flex items-center justify-between gap-2 border-t border-line px-4 py-2 text-xs">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => void loadList(status, { page: page - 1 })}
+              className="border border-line px-2.5 py-1.5 hover:border-ink disabled:opacity-40"
+            >
+              ← Previous
+            </button>
+            <span className="text-muted">
+              Page {page} of {pages}
+            </span>
+            <button
+              type="button"
+              disabled={page >= pages}
+              onClick={() => void loadList(status, { page: page + 1 })}
+              className="border border-line px-2.5 py-1.5 hover:border-ink disabled:opacity-40"
+            >
+              Next →
+            </button>
+          </nav>
+        )}
       </aside>
 
       {/* ---------------------------------------------------------- thread */}

@@ -86,7 +86,7 @@ The HTTP checks are the ones worth reading:
 | `check:concurrency` | Two — then ten — visitors race for the last unit. Exactly one wins, the losers get a readable 409, nothing is ever oversold. |
 | `check:promo` | A promo code is validated, priced and stored server-side; a forged discount in the request body is ignored; refusals explain themselves. |
 | `check:views` | Views are counted per person (a refresh does not inflate them), and nobody can read anyone else's history. |
-| `check:auth` | No account exists until the emailed code is verified; the two passwords must match (checked by the server too); a registered email gets the same answer as a new one plus an "existing account" email, and no second account can be made; duplicate phone refused; the welcome email is scheduled on verification; a wrong password and an unknown address are indistinguishable; the guest bag follows the customer into their account — including the last item in stock. |
+| `check:auth` | Bot guards (too fast, forged form stamp, honeypot); every field error comes back as its own code; no account exists until the emailed code is verified; "Wrong email? Change it" kills the old code; an unsigned id, a wrong code and a too-early resend are refused; a registered email gets `email_taken` and no second account can be made; duplicate phone refused; the welcome email is scheduled on verification; a wrong password and an unknown address are indistinguishable; the guest bag follows the customer into their account — including the last item in stock. |
 | `check:admin` | A stranger and a signed-in customer are both turned away from every admin page and every admin API, and their write attempts change nothing; an admin gets in; stock cannot be set below what live carts hold; a settings change reaches the storefront on the next request; *Sold out* and *Hidden* stop a purchase even through the API. |
 | `check:filters` | A filtered URL renders the filtered products on the server (so it survives refresh and sharing); `/api/products/count` agrees with the page for the same URL; OR within a group, AND between; price is what the customer pays; a page offers only options that make sense there; junk in the URL is ignored. |
 | `check:service` | Customer Service: one guest cannot read or write another's conversation even with its id; replies carry no staff identity; closing sends one transcript; the inbox is closed to non-admins; a guest must give name and email and gets the automatic first reply. Marketing & Emails: closed to non-admins; required emails cannot be switched off; unknown variables refused; a test email goes only to the configured test address; typed HTML stays text. Newsletter: no consent, no sign-up; a repeat sign-up gets the same answer; confirm and unsubscribe only by signed link, including a mail client's one-click unsubscribe. |
@@ -128,15 +128,60 @@ product pages with Product JSON-LD, cart with atomic stock reservation, promo
 codes, promotions, product views feeding "most viewed" and "recently viewed",
 localisation and locale negotiation.
 
-Registration with email verification, sign-in, sign-out and a basic account
-page are built and verified; so are the admin panel (overview, homepage,
-products with search and filters, per-variant stock, sold-out / hidden status,
-settings), Customer Service chat with its admin inbox and emails, and the
-double opt-in newsletter, and Marketing & Emails (editable automated emails in
-three languages, abandoned-bag reminders, scheduled campaigns, email activity
-and the event log; order emails are wired and wait for checkout). Still to
-come: Stripe checkout and webhooks, orders and order tracking, then the
+Registration with a 6-digit email code (one form, per-field errors, honeypot
++ signed form time + per-IP limit, "Wrong email? Change it", 15-minute codes,
+5 tries, a new code every 30 s), sign-in (with a code when staff changed the
+email), change email from My Account, and the account page with *My orders*
+are built and verified. So are Stripe Checkout with webhooks, orders (guest
+or account, pickup or BOX NOW), the order page, *Track order* for guests,
+Admin → Orders (steps that email the customer, cancel = Stripe refund), the
+rest of the admin panel, Customer Service chat, the double opt-in newsletter
+and Marketing & Emails. Still to come: the admin customer list, then the
 SEO/performance/security passes. `OVERVIEW.md` has the full list.
+
+### Catalogue: shoes and five products per category
+
+`npm run db:products` adds Men → Shoes and Women → Shoes (EU sizes 36–46,
+with a foot-length size guide) and fills every category to five products —
+100 in all — **without deleting anything** (safe to run again). Then
+`npm run art` draws pictures for any product that has no photograph. A fresh
+`npm run db:seed` includes all of it.
+
+### Going live on Render (database on the disk)
+
+One web service with a persistent disk mounted at `/var/data` (see
+`render.yaml`). `npm start` (`scripts/start.ts`) starts the embedded
+PostgreSQL with its files in **`/var/data/atelier-db`**, creates or updates
+the tables, loads the catalogue and admin account on the very first start
+(needs `SEED_ADMIN_PASSWORD`), afterwards only adds missing products, links
+the pictures, then starts the site. On a deploy it shuts the site down first
+and the database last, cleanly. `next build` does not need the database.
+
+| Render setting | Value |
+| --- | --- |
+| Build command | `npm ci && npm run build` |
+| Start command | `npm start` |
+| Disk | mount path `/var/data` (1 GB is plenty to start) |
+| `EMBEDDED_DB_DIR` | `/var/data/atelier-db` |
+| `SEED_ADMIN_PASSWORD` | the admin's first password (first start only) |
+| `JWT_SECRET`, `PUBLIC_SITE_URL`, `EMAIL_*`, `STRIPE_*` | as in `.env.example` |
+
+Product pictures are files in `public/products` and ship with each deploy.
+
+### Brand details and /link
+
+Contact details, socials and the company name live in
+`src/config/brand.ts` (placeholder: ErgonSite's). The footer, emails, the
+contact page and **/link** — a full-screen "link in bio" page for Instagram,
+Facebook and QR codes (`/en/link`, `/el/link`, `/ru/link`) — all read them.
+
+### Environment variables for checkout and email
+
+| Variable | Needed | What for |
+| --- | --- | --- |
+| `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | to take payments | Stripe Checkout. Without them (not in production) a test-payment page stands in |
+| `STRIPE_WEBHOOK_SECRET` | with Stripe | verifies `POST /api/stripe/webhook` (events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, `charge.refunded`) |
+| `EMAIL_PROVIDER` | always | `resend` in production (HTTPS — Render's free plan blocks SMTP); `log` on a laptop: emails go to `./outbox` and the code comes back as `devCode` |
 
 ### Environment variables added with Customer Service and the newsletter
 

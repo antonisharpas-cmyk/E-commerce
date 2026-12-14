@@ -43,7 +43,7 @@ export function UnsubscribeButton({ locale, token }: { locale: Locale; token: st
             {state === 'sending' ? t('news.unsubscribing') : t('news.unsubscribeButton')}
           </button>
         )}
-        <Link href={`/${locale}`} className="border border-line px-7 py-3.5 label hover:border-ink">
+        <Link href={`/${locale}`} className="rounded-xl border border-line px-7 py-3.5 label hover:border-ink">
           {state === 'ask' ? t('news.keep') : t('news.backToShop')}
         </Link>
       </div>

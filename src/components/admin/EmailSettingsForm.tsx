@@ -38,7 +38,7 @@ export function EmailSettingsForm({ initial }: { initial: { testAddress: string;
   }
 
   return (
-    <form onSubmit={save} className="space-y-6 border border-line bg-paper p-5 sm:p-6" noValidate>
+    <form onSubmit={save} className="rounded-2xl space-y-6 border border-line bg-paper p-5 sm:p-6" noValidate>
       <label className="block">
         <span className="label mb-2 block text-muted">Test email address</span>
         <input type="email" value={testAddress} onChange={(e) => setTestAddress(e.target.value)} maxLength={255} className={input} />

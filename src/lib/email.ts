@@ -43,11 +43,45 @@ const FROM = process.env.EMAIL_FROM ?? `${BRAND.name} <no-reply@example.com>`
 
 export const emailEnabled = Boolean(API_KEY)
 
+/**
+ * Development mail: EMAIL_PROVIDER=log (or no API key) outside production.
+ * Emails land in ./outbox as .txt files, and the sign-up / email-change
+ * endpoints return the code in their response so the flow can be finished
+ * without an inbox. Never true in production, whatever the variables say.
+ */
+export function devMailMode(): boolean {
+  if (process.env.NODE_ENV === 'production') return false
+  return PROVIDER === 'log' || PROVIDER === 'console' || !API_KEY
+}
+
+/* Write one email to ./outbox — development only. Best effort. */
+async function writeOutbox(message: EmailMessage) {
+  try {
+    const [{ mkdir, writeFile }, path] = await Promise.all([import('node:fs/promises'), import('node:path')])
+    const dir = path.join(process.cwd(), 'outbox')
+    await mkdir(dir, { recursive: true })
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    const safeTo = message.to.replace(/[^a-z0-9@._-]/gi, '_').slice(0, 80)
+    await writeFile(
+      path.join(dir, `${stamp}_${(message.kind ?? 'email').replace(/[^a-z0-9_-]/gi, '_')}_${safeTo}.txt`),
+      `To: ${message.to}\nSubject: ${message.subject}\n\n${message.text}\n`,
+      'utf8',
+    )
+  } catch (err) {
+    console.error('[email] outbox write failed', err)
+  }
+}
+
 /* ------------------------------------------------------------------ send --- */
 
 export async function send(message: EmailMessage): Promise<SendResult> {
   let result: SendResult
-  if (!API_KEY) {
+  if (PROVIDER === 'log' && process.env.NODE_ENV !== 'production') {
+    /* EMAIL_PROVIDER=log: nothing leaves the machine; the email is a file. */
+    await writeOutbox(message)
+    console.info(`[email] written to ./outbox — to: ${message.to} · ${message.subject}`)
+    result = { sent: false, reason: 'NO_PROVIDER' }
+  } else if (!API_KEY) {
     /* Not an error in development — it is the documented fallback. */
     console.info(
       `\n──── email (not sent: EMAIL_API_KEY is unset) ────\n` +
@@ -59,7 +93,7 @@ export async function send(message: EmailMessage): Promise<SendResult> {
   } else {
     try {
       result =
-        PROVIDER === 'resend'
+        PROVIDER === 'resend' || PROVIDER === 'log' || PROVIDER === 'console'
           ? await sendViaResend(message)
           : { sent: false, reason: 'PROVIDER_ERROR', detail: `Unknown provider "${PROVIDER}"` }
     } catch (err) {

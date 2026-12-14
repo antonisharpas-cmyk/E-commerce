@@ -59,6 +59,7 @@ export default async function AdminSupportPage({
         key={status}
         initialStatus={status}
         initialRows={list.rows}
+        initialPages={list.pages}
         initialCounts={counts}
         initialThread={thread}
         serviceName={SERVICE_NAME}

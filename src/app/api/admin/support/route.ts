@@ -1,7 +1,8 @@
-/* GET /api/admin/support?status=OPEN|CLOSED|ALL&q= — the inbox list, for polling. */
+/* GET /api/admin/support?status=OPEN|CLOSED|ALL&q=&page=&sort= — the inbox list, for polling. */
 
 import { requireAdminApi } from '@/lib/admin'
-import { inboxCounts, listInbox } from '@/lib/support'
+import { INBOX_SORTS, inboxCounts, listInbox } from '@/lib/support'
+import { pageOf, parseSort } from '@/lib/list-sort'
 import { json } from '@/lib/support-http'
 
 export async function GET(request: Request) {
@@ -11,7 +12,12 @@ export async function GET(request: Request) {
   const raw = url.searchParams.get('status')
   const status = raw === 'CLOSED' || raw === 'ALL' ? raw : 'OPEN'
   const [list, counts] = await Promise.all([
-    listInbox({ status, q: url.searchParams.get('q') ?? undefined, page: Number(url.searchParams.get('page')) || 1 }),
+    listInbox({
+      status,
+      q: url.searchParams.get('q') ?? undefined,
+      page: pageOf(url.searchParams.get('page')),
+      sort: parseSort(url.searchParams.get('sort'), INBOX_SORTS, { key: 'activity', dir: 'desc' }),
+    }),
     inboxCounts(),
   ])
   return json({ ok: true, ...list, counts })

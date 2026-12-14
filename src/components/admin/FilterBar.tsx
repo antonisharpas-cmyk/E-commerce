@@ -160,6 +160,10 @@ export function FilterBar({ searchPlaceholder, menus, price, sorts, keep = [] }:
                 {s.label}
               </option>
             ))}
+            {/* Sorted by a column heading that has no entry here. */}
+            {params.get('sort') && !sorts.some((s) => s.value === params.get('sort')) && (
+              <option value={params.get('sort')!}>By column</option>
+            )}
           </select>
         </label>
       </div>
@@ -221,7 +225,7 @@ function Trigger({ label, count, open, onClick }: { label: string; count: number
       type="button"
       aria-expanded={open}
       onClick={onClick}
-      className={`inline-flex items-center gap-2 border px-3.5 py-3 text-sm transition-colors ${
+      className={`rounded-xl inline-flex items-center gap-2 border px-3.5 py-3 text-sm transition-colors ${
         count ? 'border-ink bg-paper' : 'border-line bg-paper hover:border-ink'
       }`}
     >
@@ -258,7 +262,7 @@ function Menu({
         <div
           role="group"
           aria-label={menu.label}
-          className="absolute left-0 z-30 mt-1 max-h-80 w-64 overflow-y-auto border border-line bg-paper py-2 shadow-lg"
+          className="rounded-2xl absolute left-0 z-30 mt-1 max-h-80 w-64 overflow-y-auto border border-line bg-paper py-2 shadow-lg"
         >
           {menu.options.length === 0 && <p className="px-4 py-2 text-sm text-muted">Nothing to choose yet.</p>}
           {menu.options.map((o, i) => {
@@ -335,7 +339,7 @@ function PriceMenu({
         }}
       />
       {open && (
-        <form onSubmit={apply} className="absolute left-0 z-30 mt-1 w-64 space-y-3 border border-line bg-paper p-4 shadow-lg">
+        <form onSubmit={apply} className="rounded-2xl absolute left-0 z-30 mt-1 w-64 space-y-3 border border-line bg-paper p-4 shadow-lg">
           <div className="grid grid-cols-2 gap-2">
             <label className="text-xs text-muted">
               From €
@@ -348,7 +352,7 @@ function PriceMenu({
           </div>
           <p className="text-xs text-muted">The price a customer pays today — the sale price when there is one.</p>
           {error && <p role="alert" className="text-xs text-sale">{error}</p>}
-          <button type="submit" className="w-full border border-ink bg-ink px-4 py-2 label text-paper">
+          <button type="submit" className="rounded-xl w-full border border-ink bg-ink px-4 py-2 label text-paper">
             Apply
           </button>
         </form>

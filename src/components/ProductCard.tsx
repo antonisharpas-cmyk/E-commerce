@@ -2,7 +2,8 @@ import Link from 'next/link'
 import type { Locale } from '@/config/brand'
 import { getTranslator } from '@/i18n/messages'
 import { t as tr, type ProductCard as ProductCardData } from '@/lib/catalog'
-import { Badge, Price, ProductImage } from './ui'
+import { Badge, Price } from './ui'
+import { CardPhotos } from './CardPhotos'
 
 /* Section 5: image, name, price, sale price, discount %, sizes, availability. */
 export function ProductCard({
@@ -16,34 +17,33 @@ export function ProductCard({
 }) {
   const t = getTranslator(locale)
   const href = `/${locale}/products/${product.slug}`
-  const image = product.images[0]
 
   return (
     <article className="group">
-      <Link href={href} className="block">
-        <div className="relative">
-          {/* Sold out stays clickable and looks deliberate, not broken: the
-              photo softens a little and a quiet band says why. */}
-          <ProductImage
-            src={image?.url ?? null}
-            alt={tr(product.name, locale)}
-            priority={priority}
-            className={product.soldOut ? 'opacity-80 saturate-[.85]' : ''}
-          />
-
-          <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
-            {product.isOnSale && product.discountPercent > 0 && !product.soldOut && (
-              <Badge tone="sale">{t('card.saleBadge', { percent: product.discountPercent })}</Badge>
-            )}
-          </div>
-
-          {product.soldOut && (
-            <div className="absolute inset-x-0 bottom-0 bg-paper/85 py-2 text-center backdrop-blur-sm">
-              <span className="label text-ink">{t('card.soldOut')}</span>
-            </div>
+      <CardPhotos
+        href={href}
+        priority={priority}
+        dim={product.soldOut}
+        images={product.images.map((image) => ({
+          src: image.url,
+          alt: tr(image.alt, locale) || tr(product.name, locale),
+        }))}
+        labels={{ prev: t('gallery.prev'), next: t('gallery.next'), photo: t('gallery.photo') }}
+      >
+        <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1">
+          {product.isOnSale && product.discountPercent > 0 && !product.soldOut && (
+            <Badge tone="sale">{t('card.saleBadge', { percent: product.discountPercent })}</Badge>
           )}
         </div>
-      </Link>
+
+        {/* Sold out stays clickable and looks deliberate, not broken: the
+            photo softens a little and a quiet band says why. */}
+        {product.soldOut && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-paper/85 py-2 text-center backdrop-blur-sm">
+            <span className="label text-ink">{t('card.soldOut')}</span>
+          </div>
+        )}
+      </CardPhotos>
 
       <div className="mt-3">
         <h3 className="text-sm leading-snug">

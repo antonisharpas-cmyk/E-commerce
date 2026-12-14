@@ -136,7 +136,7 @@ export function MobileFilters() {
         onClick={openSheet}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="flex h-12 w-full items-center justify-between border border-ink px-4 text-left"
+        className="flex h-12 w-full items-center justify-between rounded-xl border border-ink px-4 text-left"
       >
         <span className="label">{t('list.filterAndSort')}</span>
         <span className="flex items-center gap-2.5">
@@ -197,7 +197,7 @@ export function MobileFilters() {
                       return (
                         <label
                           key={s}
-                          className={`cursor-pointer border px-3 py-2 text-[13px] transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink ${
+                          className={`cursor-pointer rounded-full border px-3.5 py-2 text-[13px] transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink ${
                             on ? 'border-ink bg-ink text-paper' : 'border-line'
                           }`}
                         >
@@ -245,7 +245,7 @@ export function MobileFilters() {
                     close()
                   }}
                   disabled={shownCount === 0}
-                  className="h-12 bg-ink px-5 label text-paper transition-opacity disabled:opacity-40"
+                  className="h-12 rounded-xl bg-ink px-5 label text-paper transition-opacity disabled:opacity-40"
                   aria-live="polite"
                 >
                   <span className={`transition-opacity ${counting ? 'opacity-60' : ''}`}>
@@ -285,7 +285,7 @@ export function ResultsBar() {
               type="button"
               onClick={() => l.apply(chip.without)}
               aria-label={t('list.remove', { filter: chip.label })}
-              className="group inline-flex h-8 items-center gap-2 border border-line bg-paper pl-3 pr-2.5 text-xs transition-colors hover:border-ink"
+              className="group inline-flex h-8 items-center gap-2 rounded-full border border-line bg-paper pl-3.5 pr-2.5 text-xs transition-colors hover:border-ink"
             >
               {chip.label}
               <svg

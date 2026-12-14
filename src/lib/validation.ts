@@ -80,13 +80,13 @@ export const phoneSchema = z
 
 /* --------------------------------------------------------------- password -- */
 
-/* Length beats character-class rules: NIST dropped composition requirements
-   because they push people towards Password1! and nothing else. */
+/* The shop's rule, the same on every form: 8+ characters with at least one
+   letter and one number (see lib/auth/register-form.ts). */
 export const passwordSchema = z
   .string()
-  .min(10, 'Use at least 10 characters.')
+  .min(8, 'Use at least 8 characters.')
   .max(200, 'That password is too long.')
-  .refine((v) => v.trim().length >= 10, 'Use at least 10 characters that are not spaces.')
+  .refine((v) => /\p{L}/u.test(v) && /\d/.test(v), 'Use at least one letter and one number.')
 
 /* --------------------------------------------------------------- generic --- */
 
@@ -135,7 +135,8 @@ export type AddressInput = z.infer<typeof addressInputSchema>
 
 export const registerSchema = z.object({
   firstName: nameSchema,
-  lastName: nameSchema,
+  /* One "Full name" box on the form: a single name is allowed. */
+  lastName: z.string().trim().max(80).default(''),
   email: emailSchema,
   phone: phoneSchema,
   password: passwordSchema,
@@ -279,7 +280,7 @@ export const productQuerySchema = z.object({
     .enum(['newest', 'price-asc', 'price-desc', 'name-asc', 'popular'])
     .default('newest'),
   page: z.coerce.number().int().min(1).max(1000).default(1),
-  perPage: z.coerce.number().int().min(1).max(60).default(24),
+  perPage: z.coerce.number().int().min(1).max(60).default(20),
   locale: localeSchema,
 })
 

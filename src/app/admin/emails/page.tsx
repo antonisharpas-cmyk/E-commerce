@@ -10,7 +10,11 @@ import Link from 'next/link'
 import { guardAdmin } from '@/lib/admin'
 import { allTemplateStates, type TemplateState } from '@/lib/mailer'
 import { delayLabel as hoursLabel, PLANNED_TRIGGERS, type EmailCategory } from '@/lib/email-templates'
-import { Pill } from '@/components/admin/ui'
+import { Pill, withParams } from '@/components/admin/ui'
+import { parseSort } from '@/lib/list-sort'
+import { SortableThead } from '@/components/SortHeader'
+
+const SORTS = ['name', 'trigger', 'status'] as const
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Automated emails' }
@@ -26,9 +30,19 @@ function trigger(s: TemplateState) {
   return s.delayMinutes !== null ? `${hoursLabel(s.delayMinutes)} after: ${s.def.trigger.toLowerCase()}` : s.def.trigger
 }
 
-export default async function AutomatedEmailsPage() {
+type SP = Record<string, string | string[] | undefined>
+
+export default async function AutomatedEmailsPage({ searchParams }: { searchParams: Promise<SP> }) {
   await guardAdmin('/admin/emails')
-  const states = await allTemplateStates()
+  const sp = await searchParams
+  /* A short, fixed list: sorted here rather than in the database. Default:
+     the order the emails happen in a customer's life. */
+  const sort = parseSort(sp.sort, SORTS, { key: 'name', dir: 'asc' })
+  const sorted = Boolean(sp.sort)
+  const value = (x: TemplateState) =>
+    sort.key === 'trigger' ? trigger(x).toLowerCase() : sort.key === 'status' ? (x.enabled ? '0' : '1') : x.def.name.toLowerCase()
+  const states = (await allTemplateStates()).slice()
+  if (sorted) states.sort((a, b) => value(a).localeCompare(value(b)) * (sort.dir === 'asc' ? 1 : -1))
 
   return (
     <>
@@ -39,17 +53,19 @@ export default async function AutomatedEmailsPage() {
           <section key={g.category} className="mb-10">
             <h2 className="text-lg font-semibold tracking-tight">{g.title}</h2>
             <p className="mb-3 text-sm text-muted">{g.sub}</p>
-            <div className="overflow-x-auto border border-line bg-paper">
+            <div className="overflow-x-auto rounded-2xl border border-line bg-paper">
               <table className="w-full min-w-[46rem] text-sm">
-                <thead>
-                  <tr className="border-b border-line text-left">
-                    {['Automation', 'Type', 'Trigger', 'Status', 'Action'].map((h) => (
-                      <th key={h} className="label px-4 py-3 text-muted">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
+                <SortableThead
+                  sort={sorted ? sort : { key: '', dir: 'asc' }}
+                  href={(v) => withParams('/admin/emails', sp, { sort: v })}
+                  cols={[
+                    { k: 'name', label: 'Automation' },
+                    { label: 'Type' },
+                    { k: 'trigger', label: 'Trigger' },
+                    { k: 'status', label: 'Status' },
+                    { label: 'Action' },
+                  ]}
+                />
                 <tbody className="divide-y divide-[var(--color-line)]">
                   {rows.map((s) => (
                     <tr key={s.def.key}>
@@ -81,7 +97,7 @@ export default async function AutomatedEmailsPage() {
         )
       })}
 
-      <section className="border border-dashed border-line px-5 py-4 text-sm">
+      <section className="rounded-2xl border border-dashed border-line px-5 py-4 text-sm">
         <h2 className="font-medium">Coming later</h2>
         <p className="mt-1 text-muted">
           The automation system has room for these; they are not built yet: {PLANNED_TRIGGERS.join(', ')}.

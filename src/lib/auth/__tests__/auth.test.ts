@@ -7,6 +7,7 @@
  * ========================================================================== */
 
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { createHash } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { db, pool } from '@/db'
 import { SINGLE_ENGINE_REASON, isSingleEngineDatabase } from '@/db/engine'
@@ -16,15 +17,23 @@ import {
   OTP_MAX_ATTEMPTS,
   OtpError,
   issuePasswordResetOtp,
+  issueEmailCodeForUser,
   issueRegistrationOtp,
+  resendOtp,
   verifyOtp,
+  verifyOtpById,
 } from '../otp'
 import {
   AccountError,
   _resetLoginThrottleForTests,
   changePassword,
+  adminChangeCustomerEmail,
   completeRegistration,
+  completeRegistrationById,
+  confirmEmailChange,
+  confirmLoginEmail,
   hasMarketingConsent,
+  startEmailChange,
   login,
   resetPasswordWithOtp,
   updateProfile,
@@ -41,7 +50,7 @@ const BASE = {
   lastName: 'Georgiou',
   email: 'elena@example.com',
   phone: '+35799123456',
-  password: 'correct horse battery',
+  password: 'correct horse battery 7',
   marketingConsent: false,
   locale: 'en' as const,
 }
@@ -99,15 +108,15 @@ describe('phone normalisation', () => {
 
 describe('password hashing', () => {
   it('never stores the password and verifies correctly', async () => {
-    const hash = await hashPassword('correct horse battery')
+    const hash = await hashPassword('correct horse battery 7')
     expect(hash).not.toContain('correct')
-    expect(await verifyPassword('correct horse battery', hash)).toBe(true)
+    expect(await verifyPassword('correct horse battery 7', hash)).toBe(true)
     expect(await verifyPassword('wrong horse battery', hash)).toBe(false)
   })
 
   it('produces a different hash each time (salted)', async () => {
-    const a = await hashPassword('correct horse battery')
-    const b = await hashPassword('correct horse battery')
+    const a = await hashPassword('correct horse battery 7')
+    const b = await hashPassword('correct horse battery 7')
     expect(a).not.toBe(b)
   })
 
@@ -164,7 +173,7 @@ describe('registration requires a verified code', () => {
     const input = registerSchema.parse(BASE)
     await issueRegistrationOtp(input)
     const [otp] = await db.select().from(otpCodes)
-    expect(JSON.stringify(otp.pendingPayload)).not.toContain('correct horse battery')
+    expect(JSON.stringify(otp.pendingPayload)).not.toContain('correct horse battery 7')
   })
 
   it('records an explicit opt-in when given', async () => {
@@ -176,32 +185,24 @@ describe('registration requires a verified code', () => {
 /* ========================================================================== */
 
 describe('duplicate accounts are refused', () => {
-  /* Anti-enumeration: a registered address is not refused out loud. It gets
-     the same answer a new one does, an email telling the owner, and an OTP
-     row that no code can ever complete. */
   const pastCooldown = () =>
     db.update(otpCodes).set({ createdAt: new Date(Date.now() - 5 * 60_000) })
 
-  it('does not create a second account for the same email — and does not say so', async () => {
+  it('says email_taken for an email that already has an account', async () => {
     await register()
     await pastCooldown()
-    const again = await issueRegistrationOtp(registerSchema.parse({ ...BASE, phone: '99000001' }))
-    expect(again.code).toBeNull()
-    expect(again.existingAccount?.firstName).toBe(BASE.firstName)
-    expect(again.expiresAt).toBeInstanceOf(Date)
-    /* No six-digit code opens the decoy. */
-    await expect(completeRegistration(BASE.email, '123456')).rejects.toBeTruthy()
+    await expect(
+      issueRegistrationOtp(registerSchema.parse({ ...BASE, phone: '99000001' })),
+    ).rejects.toMatchObject({ code: 'EMAIL_TAKEN' })
     expect(await db.select().from(users)).toHaveLength(1)
   })
 
   it('treats the same email in different case as the same account', async () => {
     await register()
     await pastCooldown()
-    const again = await issueRegistrationOtp(
-      registerSchema.parse({ ...BASE, email: 'ELENA@Example.COM', phone: '99000002' }),
-    )
-    expect(again.code).toBeNull()
-    expect(again.existingAccount).toBeDefined()
+    await expect(
+      issueRegistrationOtp(registerSchema.parse({ ...BASE, email: 'ELENA@Example.COM', phone: '99000002' })),
+    ).rejects.toMatchObject({ code: 'EMAIL_TAKEN' })
     expect(await db.select().from(users)).toHaveLength(1)
   })
 
@@ -339,17 +340,153 @@ describe('OTP codes expire and limit attempts', () => {
 
 /* ========================================================================== */
 
+describe('sign-up by signed id (the form)', () => {
+  it('confirms by row id and signs in', async () => {
+    const input = registerSchema.parse(BASE)
+    const { id, code } = await issueRegistrationOtp(input)
+    const { user, token } = await completeRegistrationById(id, code)
+    expect(user.email).toBe(BASE.email)
+    expect((await getUserByToken(token))?.id).toBe(user.id)
+  })
+
+  it('stores sha256(id + code), never the code', async () => {
+    const { id, code } = await issueRegistrationOtp(registerSchema.parse(BASE))
+    const [row] = await db.select().from(otpCodes).where(eq(otpCodes.id, id))
+    expect(row.codeHash).not.toBe(code)
+    expect(row.codeHash).toBe(createHash('sha256').update(`${id}:${code}`).digest('hex'))
+  })
+
+  it('wrong code counts; after 5 even the right one says too many', async () => {
+    const { id, code } = await issueRegistrationOtp(registerSchema.parse(BASE))
+    const wrong = code === '000000' ? '111111' : '000000'
+    for (let i = 0; i < OTP_MAX_ATTEMPTS - 1; i++) {
+      await expect(verifyOtpById(id, wrong, 'REGISTRATION')).rejects.toMatchObject({ code: 'INVALID_CODE' })
+    }
+    await expect(verifyOtpById(id, wrong, 'REGISTRATION')).rejects.toMatchObject({ code: 'TOO_MANY_ATTEMPTS' })
+    await expect(verifyOtpById(id, code, 'REGISTRATION')).rejects.toMatchObject({ code: 'TOO_MANY_ATTEMPTS' })
+  })
+
+  it('a new code (resend) replaces the old one and resets the tries', async () => {
+    const first = await issueRegistrationOtp(registerSchema.parse(BASE))
+    await verifyOtpById(first.id, first.code === '000000' ? '111111' : '000000', 'REGISTRATION').catch(() => null)
+
+    /* Within 30 s: refused. */
+    await expect(resendOtp(first.id, 'REGISTRATION')).rejects.toMatchObject({ code: 'COOLDOWN' })
+
+    await db.update(otpCodes).set({ createdAt: new Date(Date.now() - 31_000) })
+    const second = await resendOtp(first.id, 'REGISTRATION')
+    expect(second.id).not.toBe(first.id)
+
+    await expect(verifyOtpById(first.id, first.code, 'REGISTRATION')).rejects.toBeInstanceOf(OtpError)
+    const [row] = await db.select().from(otpCodes).where(eq(otpCodes.id, second.id))
+    expect(row.attempts).toBe(0)
+    const { user } = await completeRegistrationById(second.id, second.code)
+    expect(user.email).toBe(BASE.email)
+  })
+
+  it('resend works after the code expired', async () => {
+    const first = await issueRegistrationOtp(registerSchema.parse(BASE))
+    await db.update(otpCodes).set({ expiresAt: new Date(Date.now() - 1000), createdAt: new Date(Date.now() - 16 * 60_000) })
+    await expect(verifyOtpById(first.id, first.code, 'REGISTRATION')).rejects.toMatchObject({ code: 'EXPIRED' })
+    const again = await resendOtp(first.id, 'REGISTRATION')
+    await expect(completeRegistrationById(again.id, again.code)).resolves.toBeTruthy()
+  })
+
+  it('"Wrong email? Change it": the old code stops working, the new address gets one', async () => {
+    const first = await issueRegistrationOtp(registerSchema.parse({ ...BASE, email: 'typo@exmaple.com' }))
+    const second = await issueRegistrationOtp(registerSchema.parse(BASE), { previousId: first.id })
+
+    await expect(verifyOtpById(first.id, first.code, 'REGISTRATION')).rejects.toBeInstanceOf(OtpError)
+    /* …and cannot be revived with a resend either. */
+    await db.update(otpCodes).set({ createdAt: new Date(Date.now() - 60_000) })
+    await expect(resendOtp(first.id, 'REGISTRATION')).rejects.toMatchObject({ code: 'NOT_FOUND' })
+
+    const { user } = await completeRegistrationById(second.id, second.code)
+    expect(user.email).toBe(BASE.email)
+  })
+
+  it('records consent with the time and a hashed IP once confirmed', async () => {
+    const input = registerSchema.parse({ ...BASE, marketingConsent: true })
+    const { id, code } = await issueRegistrationOtp(input)
+    /* Before the code: nothing recorded. */
+    expect(await db.select().from(marketingConsents)).toHaveLength(0)
+    await completeRegistrationById(id, code, { ip: '203.0.113.9' })
+    const [consent] = await db.select().from(marketingConsents)
+    expect(consent.granted).toBe(true)
+    expect(consent.ipHash).toHaveLength(64)
+    expect(consent.ipHash).not.toContain('203.0.113.9')
+  })
+})
+
+/* ========================================================================== */
+
+describe('email change', () => {
+  const pastCooldown = () =>
+    db.update(otpCodes).set({ createdAt: new Date(Date.now() - 5 * 60_000) })
+
+  it('keeps the current email until the code to the new one is entered', async () => {
+    const { user } = await register()
+    const started = await startEmailChange(user.id, 'New@Example.com', BASE.password)
+    let [row] = await db.select().from(users).where(eq(users.id, user.id))
+    expect(row.email).toBe(BASE.email)
+    expect(row.pendingEmail).toBe('new@example.com')
+
+    await confirmEmailChange(user.id, started.id, started.code)
+    ;[row] = await db.select().from(users).where(eq(users.id, user.id))
+    expect(row.email).toBe('new@example.com')
+    expect(row.pendingEmail).toBeNull()
+  })
+
+  it('needs the current password, and refuses an address with an account', async () => {
+    const { user } = await register()
+    await register({ email: 'taken@example.com', phone: '99000031' })
+    await pastCooldown()
+    await expect(startEmailChange(user.id, 'x@example.com', 'wrong password 1')).rejects.toMatchObject({
+      code: 'WRONG_PASSWORD',
+    })
+    await expect(startEmailChange(user.id, 'taken@example.com', BASE.password)).rejects.toMatchObject({
+      code: 'EMAIL_TAKEN',
+    })
+  })
+
+  it("another customer's code is useless", async () => {
+    const a = await register()
+    const b = await register({ email: 'b@example.com', phone: '99000032' })
+    const started = await startEmailChange(a.user.id, 'a-new@example.com', BASE.password)
+    await expect(confirmEmailChange(b.user.id, started.id, started.code)).rejects.toBeInstanceOf(OtpError)
+  })
+})
+
+describe('staff changed the email', () => {
+  it('signs the customer out and asks for a code at the next sign-in', async () => {
+    const { user, token } = await register()
+    await adminChangeCustomerEmail(user.id, 'moved@example.com')
+    expect(await getUserByToken(token)).toBeNull()
+
+    await expect(login('moved@example.com', BASE.password)).rejects.toMatchObject({ code: 'EMAIL_UNVERIFIED' })
+
+    const { id, code } = await issueEmailCodeForUser(user.id, 'moved@example.com', 'login')
+    const signedIn = await confirmLoginEmail(id, code)
+    expect(signedIn.user.email).toBe('moved@example.com')
+
+    /* Confirmed: the next sign-in is ordinary. */
+    await expect(login('moved@example.com', BASE.password)).resolves.toBeTruthy()
+  })
+})
+
+/* ========================================================================== */
+
 describe('sign in', () => {
   it('accepts the right password and issues a working session', async () => {
     await register()
-    const { user, token } = await login('elena@example.com', 'correct horse battery')
+    const { user, token } = await login('elena@example.com', 'correct horse battery 7')
     expect(user.email).toBe('elena@example.com')
     expect((await getUserByToken(token))?.id).toBe(user.id)
   })
 
   it('is case-insensitive on the email', async () => {
     await register()
-    const { user } = await login('ELENA@EXAMPLE.COM', 'correct horse battery')
+    const { user } = await login('ELENA@EXAMPLE.COM', 'correct horse battery 7')
     expect(user.email).toBe('elena@example.com')
   })
 
@@ -369,7 +506,7 @@ describe('sign in', () => {
     for (let i = 0; i < 8; i++) {
       await login('elena@example.com', 'wrong wrong wrong').catch(() => {})
     }
-    await expect(login('elena@example.com', 'correct horse battery')).rejects.toMatchObject({
+    await expect(login('elena@example.com', 'correct horse battery 7')).rejects.toMatchObject({
       code: 'LOCKED_OUT',
     })
   })
@@ -378,7 +515,7 @@ describe('sign in', () => {
     const { user } = await register()
     await db.update(users).set({ isActive: false }).where(eq(users.id, user.id))
 
-    await expect(login('elena@example.com', 'correct horse battery')).rejects.toMatchObject({
+    await expect(login('elena@example.com', 'correct horse battery 7')).rejects.toMatchObject({
       code: 'ACCOUNT_DISABLED',
     })
   })
@@ -397,7 +534,7 @@ describe('sign in', () => {
 describe('password changes and resets', () => {
   it('requires the current password and signs other devices out', async () => {
     const { user, token } = await register()
-    const other = await login('elena@example.com', 'correct horse battery')
+    const other = await login('elena@example.com', 'correct horse battery 7')
 
     await expect(changePassword(user.id, 'wrong', 'a brand new password')).rejects.toMatchObject({
       code: 'WRONG_PASSWORD',
@@ -405,7 +542,7 @@ describe('password changes and resets', () => {
 
     const { otherSessionsRevoked } = await changePassword(
       user.id,
-      'correct horse battery',
+      'correct horse battery 7',
       'a brand new password',
       token,
     )

@@ -282,7 +282,7 @@ function PriceInputs({
   const box = (i: 0 | 1, label: string) => (
     <label className="block">
       <span className="mb-1.5 block text-[11px] text-muted">{label}</span>
-      <span className="flex items-center border border-line bg-paper px-3 transition-colors focus-within:border-ink">
+      <span className="rounded-xl flex items-center border border-line bg-paper px-3 transition-colors focus-within:border-ink">
         <span aria-hidden className="text-sm text-muted">
           €
         </span>

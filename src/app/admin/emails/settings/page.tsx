@@ -15,7 +15,7 @@ export default async function EmailSettingsPage() {
   return (
     <div className="max-w-2xl space-y-8">
       <EmailSettingsForm initial={{ testAddress: s.email_test_address, cooldownHours: s.marketing_cooldown_hours }} />
-      <section className="border border-line bg-paper p-5 text-sm">
+      <section className="rounded-2xl border border-line bg-paper p-5 text-sm">
         <h2 className="font-medium">Sending</h2>
         <dl className="mt-3 grid gap-x-6 gap-y-2 text-muted sm:grid-cols-[auto_1fr]">
           <dt>Email service</dt>

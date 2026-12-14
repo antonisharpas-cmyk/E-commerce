@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img">
+
+  <defs>
+    <linearGradient id="bg-g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#f5f4f2"/>
+      <stop offset="0.55" stop-color="#e9e6e1"/>
+      <stop offset="1" stop-color="#d2cfcb"/>
+    </linearGradient>
+    <radialGradient id="spot-g" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floor-g" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg-g)"/>
+  <rect width="900" height="1200" fill="url(#spot-g)"/>
+  <defs>
+    <linearGradient id="cloth-g" x1="0.15" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#81525e"/>
+      <stop offset="0.45" stop-color="#5e2131"/>
+      <stop offset="1" stop-color="#511c2a"/>
+    </linearGradient>
+    <linearGradient id="fold-g" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
+    </linearGradient></defs>
+  
+  <ellipse cx="450" cy="724" rx="190" ry="24" fill="url(#floor-g)"/>
+  <path d="M322 320 C360 284 540 284 578 320
+           C596 440 598 580 592 700 L308 700 C302 580 304 440 322 320 Z"
+        fill="url(#cloth-g)"/>
+  <path d="M470 296 C540 296 566 306 578 320 C596 440 598 580 592 700 L470 700 Z"
+        fill="url(#fold-g)"/>
+  <path d="M322 300 C318 450 318 600 322 700 M336 300 C332 450 332 600 336 700 M350 300 C346 450 346 600 350 700 M364 300 C360 450 360 600 364 700 M378 300 C374 450 374 600 378 700 M392 300 C388 450 388 600 392 700 M406 300 C402 450 402 600 406 700 M420 300 C416 450 416 600 420 700 M434 300 C430 450 430 600 434 700 M448 300 C444 450 444 600 448 700 M462 300 C458 450 458 600 462 700 M476 300 C472 450 472 600 476 700 M490 300 C486 450 486 600 490 700 M504 300 C500 450 500 600 504 700 M518 300 C514 450 514 600 518 700 M532 300 C528 450 528 600 532 700 M546 300 C542 450 542 600 546 700 M560 300 C556 450 556 600 560 700 M574 300 C570 450 570 600 574 700" fill="none" stroke="#8e646f" stroke-width="1.5" opacity="0.4"/>
+  <!-- straps: they rise and stop, the way a vest lies flat. Curving them
+       together over the neckline made it read as a handbag. -->
+  <path d="M370 252 L364 318" fill="none" stroke="#5e2131" stroke-width="30" stroke-linecap="round"/>
+  <path d="M530 252 L536 318" fill="none" stroke="#511c2a" stroke-width="30" stroke-linecap="round"/>
+  <!-- the scoop between the straps, cut into the body -->
+  <path d="M384 306 C404 372 496 372 516 306 C482 296 418 296 384 306 Z" fill="#421722"/>
+</svg>

@@ -1,274 +1,299 @@
 'use client'
 
-/* Registration: details, then the emailed code.
+/* Sign-up: the form, then "Confirm your email" with a 6 digit code.
  *
- * Two steps in one component because they are one task to the person doing
- * them — and because the second step needs the email from the first. Nothing
- * is created until the code checks out, so abandoning at step two leaves no
- * account behind.
+ * The form is checked here with the SAME rules the server uses
+ * (lib/auth/register-form.ts), so each error appears under its field at
+ * once; the server checks again and its answer wins.
  *
- * Field errors come back from the server's own validation rather than being
- * re-implemented here: one definition of "valid phone number", not two. */
+ * Bot guards the person never sees: a hidden "website" field, and the signed
+ * time the form was opened (the server refuses a form sent within 3 s — this
+ * page simply waits out the rest of those seconds before sending).
+ *
+ * "Wrong email? Change it" re-sends the same details with the new address;
+ * the old code stops working and nothing has to be typed again. */
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { Locale } from '@/config/brand'
 import { getTranslator } from '@/i18n/messages'
+import {
+  safeNext,
+  validateRegistration,
+  type RegisterErrorCode,
+  type RegisterField,
+  type RegisterFormValues,
+} from '@/lib/auth/register-form'
 import { AuthCard, Field, FormError } from './Field'
-import { OtpInput } from './OtpInput'
 import { PasswordField } from './PasswordField'
+import { CodeStep, errorText, type CodeResult } from './CodeStep'
 import { button } from '@/components/ui'
 
-type FieldErrors = Record<string, string | undefined>
-
-/* Read in event handlers only (the lint rule cannot tell them from render). */
-const clockNow = () => Date.now()
-
-/* Zod's treeified errors nest by field; pull out the first message for each. */
-function flattenFieldErrors(tree: unknown): FieldErrors {
-  const out: FieldErrors = {}
-  const properties = (tree as { properties?: Record<string, { errors?: string[] }> })?.properties
-  if (!properties) return out
-  for (const [name, node] of Object.entries(properties)) {
-    if (node?.errors?.length) out[name] = node.errors[0]
-  }
-  return out
+type Sent = {
+  c: string
+  sig: string
+  email: string
+  ttlSeconds: number
+  resendAfter: number
+  devCode?: string
+  sentAt: number
 }
 
-export function RegisterForm({ locale }: { locale: Locale }) {
+type ApiAnswer = {
+  status?: string
+  error?: string
+  fields?: Partial<Record<RegisterField, string>>
+  retryAfter?: number
+  c?: string
+  sig?: string
+  email?: string
+  ttlSeconds?: number
+  resendAfter?: number
+  devCode?: string
+  linkedOrders?: number
+}
+
+const clock = () => Date.now()
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+async function post(url: string, body: unknown): Promise<ApiAnswer> {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    return ((await res.json().catch(() => ({}))) as ApiAnswer) ?? {}
+  } catch {
+    return { status: 'error', error: 'network' }
+  }
+}
+
+export function RegisterForm({
+  locale,
+  formToken: initialToken,
+  next,
+}: {
+  locale: Locale
+  formToken: string
+  next?: string
+}) {
   const t = getTranslator(locale)
   const router = useRouter()
   const base = `/${locale}`
+  const goTo = safeNext(next) ?? `${base}/account`
 
-  const [step, setStep] = useState<'details' | 'code'>('details')
-  const [form, setForm] = useState({
-    firstName: '',
-    lastName: '',
+  const [form, setForm] = useState<RegisterFormValues>({
+    fullName: '',
     email: '',
     phone: '',
     password: '',
     confirmPassword: '',
     marketingConsent: false,
+    acceptTerms: false,
   })
-  const [code, setCode] = useState('')
-  const [fields, setFields] = useState<FieldErrors>({})
+  const [honeypot, setHoneypot] = useState('')
+  const [formToken, setFormToken] = useState(initialToken)
+  const [fields, setFields] = useState<Partial<Record<RegisterField, string>>>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [resendIn, setResendIn] = useState(0)
-  const [notice, setNotice] = useState<string | null>(null)
-  /* When the current code stops working, by this browser's clock. */
-  const [expiresAt, setExpiresAt] = useState<number | null>(null)
-  const [now, setNow] = useState(() => Date.now())
+  const [sent, setSent] = useState<Sent | null>(null)
+  const [changing, setChanging] = useState(false)
+  const [newEmail, setNewEmail] = useState('')
+  const [newEmailError, setNewEmailError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (step !== 'code') return
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [step])
+  const err = (code: string | undefined) => (code ? errorText(t, code) : undefined)
+  const errFor = (field: RegisterField) => err(fields[field])
 
-  /* Countdown for the resend link, so the button is not offered while the
-     server would refuse it anyway. */
-  useEffect(() => {
-    if (resendIn <= 0) return
-    const id = setTimeout(() => setResendIn((n) => n - 1), 1000)
-    return () => clearTimeout(id)
-  }, [resendIn])
+  function update<K extends keyof RegisterFormValues>(key: K, value: RegisterFormValues[K]) {
+    setForm((f) => ({ ...f, [key]: value }))
+    if (fields[key]) setFields((x) => ({ ...x, [key]: undefined }))
+  }
 
-  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((f) => ({ ...f, [key]: e.target.value }))
+  /* Check one field when the person leaves it — only to show its error. */
+  function checkField(key: RegisterField) {
+    const { errors } = validateRegistration(form)
+    const code = errors[key]
+    if (key === 'confirmPassword' && !form.confirmPassword) return
+    if (code && (form[key] as unknown) !== '' && key !== 'acceptTerms') {
+      setFields((x) => ({ ...x, [key]: code }))
+    }
+  }
 
-  async function submitDetails(e: React.FormEvent) {
+  function codeArrived(data: ApiAnswer) {
+    setSent({
+      c: data.c!,
+      sig: data.sig!,
+      email: data.email!,
+      ttlSeconds: data.ttlSeconds ?? 900,
+      resendAfter: data.resendAfter ?? 30,
+      devCode: data.devCode,
+      sentAt: clock(),
+    })
+  }
+
+  function finish() {
+    router.push(goTo)
+    router.refresh()
+  }
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    const { errors } = validateRegistration(form)
+    if (Object.keys(errors).length) {
+      setFields(errors as Record<RegisterField, RegisterErrorCode>)
+      return
+    }
     setFields({})
-    /* Checked here for a quick answer, and again by the server. */
-    if (form.confirmPassword !== form.password) {
-      setFields({ confirmPassword: t('auth.passwordMismatch') })
+    setBusy(true)
+
+    /* The server refuses a form sent within 3 s of opening it (bots do that);
+       a fast person with autofill just waits the remainder here. */
+    const openedAt = Number(formToken.split('.')[0]) || 0
+    const early = openedAt + 3200 - clock()
+    if (early > 0) await wait(early)
+
+    const data = await post('/api/account/register', { ...form, locale, website: honeypot, formToken })
+    setBusy(false)
+
+    if (data.status === 'code_sent') return codeArrived(data)
+    if (data.status === 'registered') return finish()
+
+    if (data.error === 'form_expired') {
+      /* Open for hours: get a fresh stamp; one more press sends it. */
+      const fresh = (await fetch('/api/account/register/token').then((r) => r.json()).catch(() => null)) as {
+        formToken?: string
+      } | null
+      if (fresh?.formToken) setFormToken(fresh.formToken)
+      setError(t('reg.formRenewed'))
       return
     }
-    setBusy(true)
-    try {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, locale }),
-      })
-      const data = (await res.json()) as {
-        ok?: boolean
-        message?: string
-        fields?: unknown
-        retryAfter?: number
-        ttlSeconds?: number
-      }
-
-      if (!res.ok || !data.ok) {
-        if (data.fields) setFields(flattenFieldErrors(data.fields))
-        else setError(data.message ?? t('err.generic'))
-        setBusy(false)
-        return
-      }
-
-      setStep('code')
-      setCode('')
-      setNotice(null)
-      setResendIn(60)
-      setExpiresAt(clockNow() + (data.ttlSeconds ?? 600) * 1000)
-      setNow(clockNow())
-    } catch {
-      setError(t('err.network'))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function submitCode(e?: React.FormEvent, value = code) {
-    e?.preventDefault()
-    if (busy) return
-    if (value.length !== 6) {
-      setError(t('auth.enterCode'))
-      return
-    }
-    setBusy(true)
-    setError(null)
-    setNotice(null)
-    try {
-      const res = await fetch('/api/auth/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: form.email, code: value }),
-      })
-      const data = (await res.json()) as { ok?: boolean; message?: string }
-
-      if (!res.ok || !data.ok) {
-        setError(data.message ?? t('err.generic'))
-        /* Start again from the first box rather than editing a wrong code. */
-        setCode('')
-        setBusy(false)
-        return
-      }
-
-      router.push(`${base}/account`)
-      router.refresh()
-    } catch {
-      setError(t('err.network'))
-      setBusy(false)
-    }
-  }
-
-  async function resend() {
-    setBusy(true)
-    setError(null)
-    setNotice(null)
-    try {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, locale }),
-      })
-      const data = (await res.json()) as { ok?: boolean; message?: string; retryAfter?: number; ttlSeconds?: number }
-      if (!res.ok || !data.ok) setError(data.message ?? t('err.generic'))
-      else {
-        setCode('')
-        setNotice(t('auth.codeSent'))
-        setExpiresAt(clockNow() + (data.ttlSeconds ?? 600) * 1000)
-        setNow(clockNow())
-      }
-      setResendIn(data.retryAfter ?? 60)
-    } catch {
-      setError(t('err.network'))
-    } finally {
-      setBusy(false)
-    }
+    if (data.fields && Object.keys(data.fields).length) setFields(data.fields)
+    setError(data.error === 'network' ? t('err.network') : err(data.error) ?? t('err.generic'))
   }
 
   /* ------------------------------------------------------------- step two -- */
-  if (step === 'code') {
-    const left = expiresAt ? Math.max(0, Math.ceil((expiresAt - now) / 1000)) : null
-    const expired = left === 0
-    const mmss = left === null ? '' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+  if (sent) {
+    const confirm = async (code: string): Promise<CodeResult> => {
+      const data = await post('/api/account/register/verify', { c: sent.c, sig: sent.sig, code })
+      if (data.status === 'registered') {
+        finish()
+        return
+      }
+      return { error: data.error === 'network' ? 'generic' : data.error }
+    }
+    const resend = async (): Promise<CodeResult> => {
+      const data = await post('/api/account/register/resend', { c: sent.c, sig: sent.sig })
+      if (data.status === 'code_sent') {
+        codeArrived(data)
+        return
+      }
+      return { error: data.error, retryAfter: data.retryAfter }
+    }
+    const changeEmail = async (e: React.FormEvent) => {
+      e.preventDefault()
+      setNewEmailError(null)
+      const candidate = newEmail.trim()
+      const check = validateRegistration({ ...form, email: candidate })
+      if (check.errors.email) {
+        setNewEmailError(err(check.errors.email) ?? null)
+        return
+      }
+      setBusy(true)
+      const data = await post('/api/account/register', {
+        ...form,
+        email: candidate,
+        locale,
+        website: honeypot,
+        formToken,
+        previous: { c: sent.c, sig: sent.sig },
+      })
+      setBusy(false)
+      if (data.status === 'code_sent') {
+        setForm((f) => ({ ...f, email: candidate }))
+        setChanging(false)
+        setNewEmail('')
+        codeArrived(data)
+        return
+      }
+      setNewEmailError(err(data.fields?.email ?? data.error) ?? t('err.generic'))
+    }
+
     return (
-      <AuthCard title={t('auth.verifyTitle')} sub={t('auth.verifyBody', { email: form.email })}>
-        <form onSubmit={submitCode} className="space-y-5" noValidate>
-          <FormError>{expired ? null : error}</FormError>
-
-          <OtpInput
-            value={code}
-            onChange={(v) => {
-              setCode(v)
-              if (error) setError(null)
-            }}
-            onComplete={(v) => {
-              if (!expired) void submitCode(undefined, v)
-            }}
-            label={t('auth.code')}
-            digitLabel={(n) => t('auth.codeDigit', { n })}
-            disabled={busy || expired}
-            autoFocus
-          />
-
-          <p aria-live="polite" className={`text-sm ${expired ? 'text-sale' : 'text-muted'}`}>
-            {expired ? t('auth.codeExpired') : left !== null ? t('auth.codeExpiresIn', { time: mmss }) : null}
-            {notice && !expired && <span className="block text-ink">{notice}</span>}
-          </p>
-
-          <button type="submit" disabled={busy || code.length !== 6 || expired} className={`${button.primary} w-full`}>
-            {busy ? '…' : t('auth.verify')}
-          </button>
-        </form>
-
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm">
-          <button
-            type="button"
-            onClick={resend}
-            disabled={busy || resendIn > 0}
-            className="text-muted underline hover:text-ink disabled:no-underline disabled:opacity-50"
-          >
-            {resendIn > 0 ? t('auth.resendIn', { seconds: resendIn }) : t('auth.resend')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setStep('details')
-              setError(null)
-              setNotice(null)
-              setCode('')
-            }}
-            className="text-muted underline hover:text-ink"
-          >
-            {t('auth.changeEmail')}
-          </button>
-        </div>
-      </AuthCard>
+      <div className="container-x py-14">
+        <CodeStep
+          locale={locale}
+          title={t('auth.verifyTitle')}
+          body={t('auth.verifyBody', { email: sent.email })}
+          sentAt={sent.sentAt}
+          ttlSeconds={sent.ttlSeconds}
+          resendAfter={sent.resendAfter}
+          devCode={sent.devCode}
+          onConfirm={confirm}
+          onResend={resend}
+        >
+          {!changing ? (
+            <p className="text-muted">
+              {t('reg.wrongEmail')}{' '}
+              <button
+                type="button"
+                className="text-ink underline hover:no-underline"
+                onClick={() => {
+                  setChanging(true)
+                  setNewEmail(sent.email)
+                }}
+              >
+                {t('reg.changeIt')}
+              </button>
+            </p>
+          ) : (
+            <form onSubmit={changeEmail} className="space-y-3 border-t border-line pt-5" noValidate>
+              <Field
+                label={t('reg.newEmail')}
+                name="newEmail"
+                type="email"
+                autoComplete="email"
+                autoFocus
+                value={newEmail}
+                onChange={(e) => {
+                  setNewEmail(e.target.value)
+                  setNewEmailError(null)
+                }}
+                error={newEmailError}
+              />
+              <div className="flex gap-3">
+                <button type="submit" disabled={busy} className={`${button.primary} flex-1`}>
+                  {busy ? '…' : t('reg.sendToNew')}
+                </button>
+                <button type="button" onClick={() => setChanging(false)} className={button.quiet}>
+                  {t('reg.cancel')}
+                </button>
+              </div>
+            </form>
+          )}
+        </CodeStep>
+      </div>
     )
   }
 
   /* ------------------------------------------------------------- step one -- */
   return (
     <AuthCard title={t('auth.createAccount')}>
-      <form onSubmit={submitDetails} className="space-y-5" noValidate>
+      <form onSubmit={submit} className="space-y-5" noValidate>
         <FormError>{error}</FormError>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field
-            label={t('auth.firstName')}
-            name="firstName"
-            autoComplete="given-name"
-            required
-            value={form.firstName}
-            onChange={set('firstName')}
-            error={fields.firstName}
-          />
-          <Field
-            label={t('auth.lastName')}
-            name="lastName"
-            autoComplete="family-name"
-            required
-            value={form.lastName}
-            onChange={set('lastName')}
-            error={fields.lastName}
-          />
-        </div>
+        <Field
+          label={t('reg.fullName')}
+          name="fullName"
+          autoComplete="name"
+          required
+          value={form.fullName}
+          onChange={(e) => update('fullName', e.target.value)}
+          onBlur={() => checkField('fullName')}
+          error={errFor('fullName')}
+        />
 
         <Field
           label={t('auth.email')}
@@ -277,19 +302,22 @@ export function RegisterForm({ locale }: { locale: Locale }) {
           autoComplete="email"
           required
           value={form.email}
-          onChange={set('email')}
-          error={fields.email}
+          onChange={(e) => update('email', e.target.value)}
+          onBlur={() => checkField('email')}
+          error={errFor('email')}
         />
 
         <Field
           label={t('auth.phone')}
           name="phone"
           type="tel"
+          inputMode="tel"
           autoComplete="tel"
           required
           value={form.phone}
-          onChange={set('phone')}
-          error={fields.phone}
+          onChange={(e) => update('phone', e.target.value)}
+          onBlur={() => checkField('phone')}
+          error={errFor('phone')}
           hint="+357 99 123456"
         />
 
@@ -301,8 +329,9 @@ export function RegisterForm({ locale }: { locale: Locale }) {
           autoComplete="new-password"
           required
           value={form.password}
-          onChange={set('password')}
-          error={fields.password}
+          onChange={(e) => update('password', e.target.value)}
+          onBlur={() => checkField('password')}
+          error={errFor('password')}
           hint={t('auth.passwordHint')}
         />
 
@@ -314,24 +343,30 @@ export function RegisterForm({ locale }: { locale: Locale }) {
           autoComplete="new-password"
           required
           value={form.confirmPassword}
-          onChange={(e) => {
-            const value = e.target.value
-            setForm((f) => ({ ...f, confirmPassword: value }))
-            if (fields.confirmPassword) setFields((x) => ({ ...x, confirmPassword: undefined }))
-          }}
-          onBlur={() => {
-            if (form.confirmPassword && form.confirmPassword !== form.password) {
-              setFields((x) => ({ ...x, confirmPassword: t('auth.passwordMismatch') }))
-            }
-          }}
-          error={fields.confirmPassword}
+          onChange={(e) => update('confirmPassword', e.target.value)}
+          onBlur={() => checkField('confirmPassword')}
+          error={errFor('confirmPassword')}
         />
+
+        {/* Honeypot: hidden from people and screen readers, filled by bots. */}
+        <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
+          <label htmlFor="website">Website</label>
+          <input
+            id="website"
+            name="website"
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+            value={honeypot}
+            onChange={(e) => setHoneypot(e.target.value)}
+          />
+        </div>
 
         <label className="flex cursor-pointer items-start gap-3 text-sm">
           <input
             type="checkbox"
             checked={form.marketingConsent}
-            onChange={(e) => setForm((f) => ({ ...f, marketingConsent: e.target.checked }))}
+            onChange={(e) => update('marketingConsent', e.target.checked)}
             className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-ink)]"
           />
           <span>
@@ -340,6 +375,35 @@ export function RegisterForm({ locale }: { locale: Locale }) {
           </span>
         </label>
 
+        <div>
+          <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={form.acceptTerms}
+              onChange={(e) => update('acceptTerms', e.target.checked)}
+              aria-invalid={fields.acceptTerms ? true : undefined}
+              aria-required="true"
+              required
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-ink)]"
+            />
+            <span>
+              {t('reg.termsBefore')}{' '}
+              <Link href={`${base}/privacy`} target="_blank" className="underline hover:no-underline">
+                {t('reg.termsLink')}
+              </Link>
+              <span aria-hidden className="ml-0.5 text-sale">
+                *
+              </span>
+              <span className="sr-only"> ({t('reg.required')})</span>
+            </span>
+          </label>
+          {fields.acceptTerms && (
+            <p role="alert" className="mt-1.5 text-xs text-sale">
+              {errFor('acceptTerms')}
+            </p>
+          )}
+        </div>
+
         <button type="submit" disabled={busy} className={`${button.primary} w-full`}>
           {busy ? '…' : t('auth.createAccount')}
         </button>
@@ -347,7 +411,10 @@ export function RegisterForm({ locale }: { locale: Locale }) {
 
       <p className="mt-6 text-sm text-muted">
         {t('auth.haveAccount')}{' '}
-        <Link href={`${base}/sign-in`} className="text-ink underline hover:no-underline">
+        <Link
+          href={`${base}/sign-in${safeNext(next) ? `?next=${encodeURIComponent(safeNext(next)!)}` : ''}`}
+          className="text-ink underline hover:no-underline"
+        >
           {t('auth.signIn')}
         </Link>
       </p>

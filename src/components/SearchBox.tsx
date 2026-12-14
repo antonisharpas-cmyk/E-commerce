@@ -108,7 +108,7 @@ export function SearchBox({
         <form
           action={`/${locale}/search`}
           method="get"
-          className="absolute right-0 top-full z-50 mt-3 flex w-[min(92vw,26rem)] items-center gap-2 border border-line bg-paper p-2 shadow-xl md:static md:mt-0 md:w-auto md:border-0 md:p-0 md:shadow-none"
+          className="rounded-2xl absolute right-0 top-full z-50 mt-3 flex w-[min(92vw,26rem)] items-center gap-2 border border-line bg-paper p-2 shadow-xl md:static md:mt-0 md:w-auto md:border-0 md:p-0 md:shadow-none"
           onSubmit={(e) => {
             e.preventDefault()
             if (term.trim()) router.push(`/${locale}/search?q=${encodeURIComponent(term.trim())}`)
@@ -131,7 +131,7 @@ export function SearchBox({
       )}
 
       {open && term.trim().length >= 2 && (
-        <div className="absolute top-full right-0 z-50 mt-[4.25rem] w-[min(92vw,26rem)] md:mt-1 border border-line bg-paper shadow-xl">
+        <div className="rounded-2xl absolute top-full right-0 z-50 mt-[4.25rem] w-[min(92vw,26rem)] md:mt-1 border border-line bg-paper shadow-xl">
           {loading && items.length === 0 && (
             <p className="px-4 py-3 text-sm text-muted">…</p>
           )}

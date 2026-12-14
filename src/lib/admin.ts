@@ -332,14 +332,65 @@ export async function listPickerProducts(): Promise<PickerProduct[]> {
   }))
 }
 
-export type AdminProductImage = { id: string; url: string; position: number }
+export type AdminProductImage = { id: string; url: string; position: number; colorHex: string | null }
 
 export async function getProductImages(productId: string): Promise<AdminProductImage[]> {
   return db
-    .select({ id: productImages.id, url: productImages.url, position: productImages.position })
+    .select({
+      id: productImages.id,
+      url: productImages.url,
+      position: productImages.position,
+      colorHex: productVariants.colorHex,
+    })
     .from(productImages)
+    .leftJoin(productVariants, eq(productVariants.id, productImages.variantId))
     .where(eq(productImages.productId, productId))
     .orderBy(asc(productImages.position), asc(productImages.createdAt))
+}
+
+/** The colours a product comes in, in the admin's order — what a photo can
+ *  be linked to. */
+export async function getProductColours(
+  productId: string,
+): Promise<{ hex: string; name: string }[]> {
+  const rows = await db
+    .select({ hex: productVariants.colorHex, name: productVariants.colorName })
+    .from(productVariants)
+    .where(eq(productVariants.productId, productId))
+    .orderBy(asc(productVariants.position))
+  const out: { hex: string; name: string }[] = []
+  for (const r of rows) {
+    if (r.hex && !out.some((c) => c.hex.toLowerCase() === r.hex!.toLowerCase())) {
+      out.push({ hex: r.hex, name: r.name?.en ?? r.hex })
+    }
+  }
+  return out
+}
+
+/**
+ * Link one photo to one of the product's colours, or (null) share it with
+ * all of them. The colour is matched on the server against this product's
+ * own variants, so a photo can only ever point at a colour the product has.
+ */
+export async function setProductImageColour(productId: string, imageId: string, hex: string | null): Promise<void> {
+  const [image] = await db
+    .select({ id: productImages.id })
+    .from(productImages)
+    .where(and(eq(productImages.id, imageId), eq(productImages.productId, productId)))
+  if (!image) throw new AdminError('That photo is not part of this product.')
+
+  let variantId: string | null = null
+  if (hex) {
+    const [variant] = await db
+      .select({ id: productVariants.id })
+      .from(productVariants)
+      .where(and(eq(productVariants.productId, productId), sql`lower(${productVariants.colorHex}) = ${hex.toLowerCase()}`))
+      .orderBy(asc(productVariants.position))
+      .limit(1)
+    if (!variant) throw new AdminError('This product does not come in that colour.')
+    variantId = variant.id
+  }
+  await db.update(productImages).set({ variantId }).where(eq(productImages.id, imageId))
 }
 
 /**

@@ -9,7 +9,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { getAdminProduct, getProductImages, guardAdmin } from '@/lib/admin'
+import { getAdminProduct, getProductColours, getProductImages, guardAdmin } from '@/lib/admin'
 import { listStockRows, productStatus } from '@/lib/admin-catalog'
 import { getSettings } from '@/lib/settings'
 import { tField as tr } from '@/i18n/field'
@@ -30,7 +30,7 @@ const SECTIONS = [
 
 function Section({ id, title, sub, children }: { id: string; title: string; sub?: ReactNode; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6 border border-line bg-paper p-5 sm:p-6">
+    <section id={id} aria-labelledby={`${id}-title`} className="rounded-2xl scroll-mt-6 border border-line bg-paper p-5 sm:p-6">
       <h2 id={`${id}-title`} className="text-lg font-semibold tracking-tight">
         {title}
       </h2>
@@ -48,10 +48,11 @@ export default async function AdminProductPage({ params }: { params: Promise<{ i
 
   const settings = await getSettings(['low_stock_threshold'])
   const low = settings.low_stock_threshold
-  const [product, photos, stock] = await Promise.all([
+  const [product, photos, colours, stock] = await Promise.all([
     getAdminProduct(id),
     getProductImages(id),
-    listStockRows({ product: id, view: 'all', sort: 'colour' }, low),
+    getProductColours(id),
+    listStockRows({ product: id, view: 'all', sort: { key: 'colour', dir: 'asc' }, perPage: 500 }, low),
   ])
   if (!product) notFound()
 
@@ -119,9 +120,13 @@ export default async function AdminProductPage({ params }: { params: Promise<{ i
           <Section
             id="photos"
             title="Photos"
-            sub="Drag to reorder. The first is on every card; the second shows when a shopper points at the card."
+            sub="Drag to reorder. Link a photo to a colour and the shop shows it when that colour is picked; photos for “All colours” show for any colour that has none of its own. A card shows the first colour's photos and steps through them."
           >
-            <PhotoOrder productId={product.id} photos={photos.map((p) => ({ id: p.id, url: p.url }))} />
+            <PhotoOrder
+              productId={product.id}
+              photos={photos.map((p) => ({ id: p.id, url: p.url, colorHex: p.colorHex }))}
+              colours={colours}
+            />
           </Section>
 
           <Section

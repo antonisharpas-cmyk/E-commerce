@@ -18,6 +18,7 @@ import { useRouter } from 'next/navigation'
 import type { Locale } from '@/config/brand'
 import { getTranslator } from '@/i18n/messages'
 import { announceBagCount } from '@/lib/bag-events'
+import { announceColour } from '@/lib/colour-events'
 
 export type VariantOption = {
   id: string
@@ -143,6 +144,7 @@ export function AddToBag({
                 onClick={() => {
                   setColour(c.hex)
                   setVariantId(null)
+                  announceColour(c.hex)
                 }}
                 aria-pressed={colour === c.hex}
                 aria-label={c.name?.[locale] ?? c.name?.en ?? 'Colour'}
@@ -225,7 +227,7 @@ export function AddToBag({
       {selected && availabilityOf(selected) > 1 && (
         <div className="mt-6 flex items-center gap-3">
           <span className="label">{t('pdp.quantity')}</span>
-          <div className="flex items-center border border-line">
+          <div className="rounded-2xl flex items-center border border-line">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -264,7 +266,7 @@ export function AddToBag({
       </button>
 
       {!anyInStock && (
-        <div className="mt-4 border border-line bg-paper-2 px-4 py-3.5">
+        <div className="rounded-2xl mt-4 border border-line bg-paper-2 px-4 py-3.5">
           <p className="label">{t('pdp.soldOutTitle')}</p>
           <p className="mt-1.5 text-sm text-ink-soft">{t('pdp.soldOutBody')}</p>
           <button

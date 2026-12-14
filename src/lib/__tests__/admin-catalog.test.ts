@@ -102,7 +102,7 @@ describe('products list', () => {
     expect(f.status).toEqual(['hidden'])
     expect(f.cat).toEqual([hoodiesCat])
     expect(f.minPrice).toBeUndefined()
-    expect(f.sort).toBeUndefined()
+    expect(f.sort).toEqual({ key: 'created', dir: 'desc' }) // junk falls back to newest first
   })
 })
 

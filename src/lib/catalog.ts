@@ -26,6 +26,7 @@ import {
   type EffectivePrice,
 } from './pricing'
 import { compareSizes, sortBySize, sortSizes } from './sizes'
+import { photosForColour } from './photos'
 import type { ProductQuery } from './validation'
 import type { Locale } from '@/config/brand'
 
@@ -515,8 +516,10 @@ async function hydrateCards(
         url: productImages.url,
         alt: productImages.alt,
         position: productImages.position,
+        colorHex: productVariants.colorHex,
       })
       .from(productImages)
+      .leftJoin(productVariants, eq(productVariants.id, productImages.variantId))
       .where(inArray(productImages.productId, ids))
       .orderBy(asc(productImages.position)),
 
@@ -525,6 +528,7 @@ async function hydrateCards(
         id: productVariants.id,
         productId: productVariants.productId,
         size: productVariants.size,
+        colorHex: productVariants.colorHex,
         position: productVariants.position,
         available: sql<number>`coalesce(${inventory.onHand} - ${inventory.reserved}, 0)`.mapWith(
           Number,
@@ -575,9 +579,12 @@ async function hydrateCards(
       name: row.name,
       summary: row.summary,
       categoryId: row.categoryId,
-      images: images
-        .filter((i) => i.productId === row.id)
-        .map((i) => ({ url: i.url, alt: i.alt })),
+      /* The photos of the colour the product page opens on (its first), so
+         the card and the page agree. */
+      images: photosForColour(
+        images.filter((i) => i.productId === row.id),
+        productVariantsForRow[0]?.colorHex ?? null,
+      ).map((i) => ({ url: i.url, alt: i.alt })),
       listCents: price.listCents,
       finalCents: price.finalCents,
       discountPercent: price.discountPercent,
@@ -617,7 +624,15 @@ export type ProductDetail = {
        rather than printing the raw slug. */
     parentName: Record<string, string> | null
   }
-  images: { url: string; alt: Record<string, string> | null; width: number | null; height: number | null }[]
+  /** Every photo; `colorHex` is the colour a photo belongs to, null when it
+   *  is shared by all colours (see photosForColour). */
+  images: {
+    url: string
+    alt: Record<string, string> | null
+    width: number | null
+    height: number | null
+    colorHex: string | null
+  }[]
   variants: {
     id: string
     sku: string
@@ -670,8 +685,10 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
         alt: productImages.alt,
         width: productImages.width,
         height: productImages.height,
+        colorHex: productVariants.colorHex,
       })
       .from(productImages)
+      .leftJoin(productVariants, eq(productVariants.id, productImages.variantId))
       .where(eq(productImages.productId, row.product.id))
       .orderBy(asc(productImages.position)),
 

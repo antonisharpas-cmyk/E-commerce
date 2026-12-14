@@ -43,6 +43,20 @@
       "when": 1790775286587,
       "tag": "0005_email_automations",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797242634137,
+      "tag": "0006_checkout_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797259458695,
+      "tag": "0007_account_preferences",
+      "breakpoints": true
     }
   ]
 }

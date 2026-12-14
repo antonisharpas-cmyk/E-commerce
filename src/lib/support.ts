@@ -28,6 +28,8 @@
  *              HTML. Staff names never reach the customer.
  * ========================================================================== */
 
+import { ADMIN_PAGE_SIZE, type Sort } from '@/lib/list-sort'
+import { orderBy } from '@/lib/list-sort-sql'
 import { createHash, randomBytes } from 'node:crypto'
 import { and, asc, count, desc, eq, gt, isNull, lt, or, sql } from 'drizzle-orm'
 import { db } from '@/db'
@@ -332,9 +334,11 @@ export type InboxRow = {
   signedIn: boolean
 }
 
-export const INBOX_PAGE = 50
+export const INBOX_PAGE = ADMIN_PAGE_SIZE
+export const INBOX_SORTS = ['activity', 'opened', 'name', 'unread'] as const
+export type InboxSort = Sort<(typeof INBOX_SORTS)[number]>
 
-export async function listInbox(opts: { status: 'OPEN' | 'CLOSED' | 'ALL'; q?: string; page?: number }) {
+export async function listInbox(opts: { status: 'OPEN' | 'CLOSED' | 'ALL'; q?: string; page?: number; sort?: InboxSort }) {
   await sweepIdleConversations()
   const page = Math.max(1, Math.floor(opts.page ?? 1))
   const q = opts.q?.trim().toLowerCase().slice(0, 120)
@@ -369,7 +373,18 @@ export async function listInbox(opts: { status: 'OPEN' | 'CLOSED' | 'ALL'; q?: s
     where ${opts.status === 'ALL' ? sql`true` : sql`c.status = ${opts.status}`}
       ${pat ? sql`and (lower(coalesce(c.name,'')) like ${pat} or lower(coalesce(c.email,'')) like ${pat}
                   or exists (select 1 from support_messages sm where sm.conversation_id = c.id and lower(sm.body) like ${pat}))` : sql``}
-    order by c.last_activity_at desc
+    order by ${orderBy(
+      {
+        activity: sql`c.last_activity_at`,
+        opened: sql`c.opened_at`,
+        name: sql`lower(coalesce(c.name, c.email, ''))`,
+        unread: sql`(select count(*) from support_messages m
+                      where m.conversation_id = c.id and m.sender = 'CUSTOMER'
+                        and m.created_at > coalesce(c.staff_last_read_at, 'epoch'::timestamptz))`,
+      },
+      opts.sort ?? { key: 'activity', dir: 'desc' },
+      sql`c.last_activity_at desc, c.id`,
+    )}
     limit ${INBOX_PAGE} offset ${(page - 1) * INBOX_PAGE}
   `)
   const total = Number(res.rows[0]?.total ?? 0)

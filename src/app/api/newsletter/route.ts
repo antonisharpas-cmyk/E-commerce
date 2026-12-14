@@ -1,8 +1,9 @@
 /* ============================================================================
  * POST /api/newsletter — join the new-arrivals list.
  *
- * Always answers "check your inbox" for a valid request, whatever the address
- * already was — the answer must not reveal who is on the list. Consent must be
+ * Answers "check your inbox" for a new address; an address that is already
+ * subscribed is told so (ALREADY_SUBSCRIBED), as the shop asked. A signed-in
+ * customer subscribing their own confirmed address is added at once. Consent must be
  * the literal `true`; anything else is refused. Limited per visitor and per
  * address so the form cannot be used to flood someone's inbox.
  * ========================================================================== */
@@ -54,6 +55,16 @@ export async function POST(request: Request) {
 
   try {
     const user = await getCurrentUser()
+    /* A signed-in customer subscribing their own, already-proven address
+       needs no confirmation email: they are on the list at once. */
+    if (user && user.emailVerifiedAt && user.email.toLowerCase() === parsed.data.email.toLowerCase()) {
+      const { subscribeVerified, subscriptionStatus, asLocale } = await import('@/lib/newsletter')
+      if ((await subscriptionStatus(user.email)) === 'SUBSCRIBED') return json({ ok: false, error: 'ALREADY_SUBSCRIBED' }, 409)
+      await subscribeVerified({ email: user.email, firstName: user.firstName, locale: asLocale(parsed.data.locale), userId: user.id, source: parsed.data.source })
+      const { recordMarketingConsent } = await import('@/lib/auth/account')
+      await recordMarketingConsent({ email: user.email, userId: user.id, granted: true, source: 'account', ipHash: ip })
+      return json({ ok: true, subscribed: true })
+    }
     await subscribe({
       email: parsed.data.email,
       firstName: parsed.data.firstName,
@@ -66,7 +77,7 @@ export async function POST(request: Request) {
     })
     return json({ ok: true })
   } catch (err) {
-    if (err instanceof NewsletterError) return json({ ok: false, error: err.code }, 422)
+    if (err instanceof NewsletterError) return json({ ok: false, error: err.code }, err.code === 'ALREADY_SUBSCRIBED' ? 409 : 422)
     console.error('[api/newsletter] failed', err)
     return json({ ok: false, error: 'FAILED' }, 500)
   }

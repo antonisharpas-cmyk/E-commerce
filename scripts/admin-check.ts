@@ -310,6 +310,29 @@ async function main() {
     })
   }
 
+  /* Lists: 20 a page, sortable by column, and a made-up sort is ignored —
+     never an error, never SQL. */
+  const LISTS: [string, string][] = [
+    ['/admin/orders', 'total-asc'],
+    ['/admin/products', 'price-desc'],
+    ['/admin/stock', 'available-asc'],
+    ['/admin/emails/activity', 'recipient-asc'],
+    ['/admin/emails/subscribers', 'email-desc'],
+    ['/admin/emails/campaigns', 'subject-asc'],
+    ['/admin/emails', 'status-desc'],
+  ]
+  for (const [path, sort] of LISTS) {
+    const sorted = await admin.get(`${path}?sort=${sort}`)
+    check(`${path} sorts by a column (${sort})`, sorted.status === 200 && (sorted.text.includes('↑') || sorted.text.includes('↓') || /No sign-ups yet|Nothing sent yet|Nobody matches/.test(sorted.text)), sorted.status)
+    const evil = await admin.get(`${path}?sort=${encodeURIComponent("total-asc; drop table orders;--")}&page=-3`)
+    check(`${path} ignores a made-up sort and page`, evil.status === 200, evil.status)
+  }
+  const stockPage = await admin.get('/admin/stock?view=all')
+  const stockRows = (stockPage.text.match(/aria-label="On the shelf:/g) ?? []).length
+  check('a list page shows at most 20 rows', stockRows > 0 && stockRows <= 20, stockRows)
+  const inbox = await admin.get('/api/admin/support?status=ALL&sort=name-asc&page=1')
+  check('the inbox list is paged (20) and sortable', inbox.status === 200 && Array.isArray((inbox.json as { rows?: unknown[] })?.rows) && ((inbox.json as { rows: unknown[] }).rows.length <= 20), inbox.status)
+
   const noIndex = await admin.get('/admin')
   check(
     'the panel asks search engines to stay out',
@@ -459,6 +482,25 @@ async function main() {
     order_number_prefix: 'not lower case',
   })
   check('a malformed order prefix is refused (422)', prefix.status === 422, prefix.status)
+
+  /* ---------------------------------------------------------- customers -- */
+  const [custRow] = await db.select({ id: users.id }).from(users).where(eq(users.email, customerEmail))
+  const custList = await admin.get(`/admin/customers?q=${encodeURIComponent(customerEmail)}`)
+  check('Admin → Customers lists and finds a customer', custList.status === 200 && custList.text.includes(customerEmail), custList.status)
+  const custPage = await admin.get(`/admin/customers/${custRow.id}`)
+  check('one customer opens, and shows no password', custPage.status === 200 && !/\$2[aby]\$\d\d\$/.test(custPage.text), custPage.status)
+  const custTry = await customer.post(`/api/admin/customers/${custRow.id}`, { action: 'sign_out' })
+  check('a customer cannot use the customer actions (404)', custTry.status === 404, custTry.status)
+  const movedEmail = `check-customer-${stamp}-moved@example.com`
+  const moved = await admin.post(`/api/admin/customers/${custRow.id}`, { action: 'change_email', email: movedEmail })
+  check('staff can change a customer\'s email', moved.status === 200, moved.json)
+  const movedLogin = await visitor().post('/api/auth/login', { email: movedEmail, password: PASSWORD })
+  check(
+    'and at the next sign-in the customer must enter a code sent to it',
+    (movedLogin.json as { status?: string } | undefined)?.status === 'code_sent',
+    movedLogin.json,
+  )
+  await db.update(users).set({ email: customerEmail, emailUnverified: false }).where(eq(users.id, custRow.id))
 
   /* ------------------------------------------------------------ tidy up -- */
 

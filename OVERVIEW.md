@@ -102,32 +102,100 @@ assumed.
   "this code has expired", "you have already used this code").
 - **Free delivery progress bar** — "€18 away from free delivery", then
   "free delivery unlocked".
-- **Delivery**: *Collect in store — Larnaca* (free) or *Home delivery*,
+- **Delivery**: *Collect in store — Larnaca* (free) or *BOX NOW delivery*,
   anywhere in Cyprus, 2–4 working days (€5, free over €50).
 - Totals: subtotal, discounts, delivery, and how much of the total is VAT.
   Prices are shown VAT-inclusive, as EU law requires.
 
+### Look and feel
+
+- Buttons, fields and cards have soft rounded corners; tabs, chips and
+  filters are pills; the main buttons lift slightly on hover.
+- **/link** — a full-screen page for Instagram/Facebook bios and QR codes:
+  the brand, *Visit the website*, *New in*, Instagram, Facebook, LinkedIn,
+  *Call us*, *Email us*, *Track your order*, the address, a language switch
+  and the credit.
+- **My account** works like a small CRM: a column on the left (Overview, My
+  orders, My details, Help & contact, Sign out) — on a phone, a row of tabs.
+  - **My orders**: 15 a page, sortable; each row (any cell) opens the order
+    inside the account — progress, delivery, items, totals — with a
+    coloured status pill and a *Start live chat* button about that order.
+  - **My details**: *Edit* buttons right before each value, saved in place:
+    full name, email (code to the new address; an email or mobile already
+    on another account is refused), mobile, language; a **delivery address**
+    saved for quick checkout (add / change / remove); and **How we contact
+    you** — toggles for *Offers & promotions* (email = the newsletter, SMS)
+    and *News & greetings* such as Happy New Year (email, SMS; on unless
+    turned off). Every offers change is recorded with time and hashed IP.
+  - **Help & contact**: live chat (opens the Customer Service window right
+    there), email, phone, the store, FAQ and social profiles.
+- **/newsletter**: signed in and already subscribed → "You're already
+  subscribed" with a link to the toggles; signed in but not → the form with
+  your email, and one click subscribes (no confirmation email — the address
+  is already proven); anyone typing an address that is already subscribed
+  is told so.
+- Sign-up: *I accept the terms and the privacy policy* is marked with a red
+  asterisk as required.
+- The **admin** has the same shape: a fixed column on the left grouped as
+  Sales (Orders, Customers), Catalogue (Products, Stock, Homepage), Engage
+  (Customer service, Marketing & Emails) and Settings; on a phone it slides
+  in from a menu button.
+
+### Checkout and paying
+
+- **Checkout** (`/checkout`): sign in, create an account, or **continue as a
+  guest**. Name, email, mobile; *Collect in store* or *BOX NOW delivery*
+  (street, city, 4-digit postal code, optional preferred locker); an optional
+  note; *I accept the terms*. Errors sit under each field.
+- **Pay** goes to **Stripe Checkout** for the exact total the server worked
+  out (the browser never sends a price). The items are held for 35 minutes
+  while the customer pays. Without Stripe keys on a laptop, a clearly marked
+  *test payment* page stands in (never in production).
+- **After paying**: the order page ("Thank you … your order is confirmed"),
+  the order-confirmation email with a link back to it, and the bag is empty.
+  Cancelled at Stripe → back to checkout with the bag intact.
+- **The order page** shows progress (paid → preparing → ready to collect /
+  sent → delivered), the BOX NOW parcel number and tracking link once sent,
+  the items and totals. Guests reach it with the private link in their email.
+- **Track order** (`/track`, also in the phone's bottom bar and the footer):
+  order number + the email or mobile used — **for guests without an
+  account**.
+
 ### An account
 
-- **Register**: name, email, phone, password **typed twice** (each with its
-  own eye button to show it; a mismatch is caught at once, and again by the
-  server), and a marketing opt-in. A six-digit code is emailed, and **no
-  account exists until the code is entered** — so nobody can register with
-  someone else's email.
-- **The code screen**: six boxes — typing moves along, Backspace goes back,
-  pasting (or the phone's "code from Mail") fills all six and submits, a
-  countdown shows when the code expires, and "Send a new code" unlocks after
-  its wait.
-- **An email that already has an account** gets exactly the same screen —
-  and the owner is emailed "you already have an account" instead of a code.
-  No second account is possible, and the form never reveals who is registered.
+- **Register**: full name, email, mobile, password **typed twice** (eye
+  buttons; at least 8 characters with a letter and a number), an optional
+  *offers by email and SMS* tick (unticked), and *I accept the terms*
+  (required). Every field is checked as you go and again by the server, and
+  each error sits under its own field. Bots are stopped by a hidden field, a
+  signed "form opened at" time (a form sent within 3 seconds is refused) and
+  a per-connection limit.
+- **Confirm your email**: a 6-digit code is emailed and **no account exists
+  until it is entered** — so nobody can register with someone else's email.
+  One input (number keyboard on phones, the phone offers the code from Mail,
+  a pasted "123 456" works), *Confirm*, *Send a new code* (every 30 s), and a
+  countdown to the code's 15 minutes.
+- **Wrong email? Change it** — on the same screen: type the right address,
+  a new code goes there, the old one stops working, nothing is retyped.
+- **An email that already has an account** is told so (*This email already
+  has an account. Sign in instead.*). Same for a mobile number.
+- **Once confirmed**: the account is created, the offers tick becomes a
+  recorded consent (time + hashed IP), **earlier guest orders with the same
+  email appear in the account**, the customer is signed in and goes to My
+  Account — or straight back to checkout if they came from there.
+- **Admin switch**: *New accounts confirm their email with a code* (on by
+  default). Off = the account is created and signed in at once.
 - **Welcome to Atelier** — once the code is accepted, a short welcome email
   with a *Shop now* button (no promotions).
 - **Sign in / sign out** — with the eye button in the password field.
 - **The bag follows you** — whatever you put in the bag before signing in is
   still there after, including the last item in stock.
-- **Account page** — who you are, and sign out. (Orders, addresses and the
-  wishlist arrive with checkout — see *Not built yet*.)
+- **Account page** — *My orders* (each opens its order page) and *My
+  details*. **Change email**: new address + current password → a code goes
+  to the new address; the current email keeps working until the code is
+  entered.
+- **Staff changed your email?** At the next sign-in a code is sent to the new
+  address and must be entered before getting in.
 
 ### Customer Service chat
 
@@ -154,9 +222,10 @@ assumed.
 
 ### The header
 
-- Desktop: **Logo · Shop (Men, Women) · Search · Account · Bag**. Phone:
-  **Logo · Search · Account · Bag · Menu**. Clean line icons, each with a
-  spoken label.
+- Desktop: **Logo · Men · Women · Search · Help · 🌐 EN ˅ · Track order ·
+  Account · Bag**. Phone: **Logo · Search · 🌐 EN ˅ · Menu** at the top, and a fixed
+  bar at the bottom: **Sign in (or Account) · Bag · Track order**. Clean
+  line icons, each with a spoken label.
 - The **bag icon's count** changes the moment the server confirms an add,
   remove or quantity change.
 
@@ -181,8 +250,10 @@ assumed.
 
 ### Languages
 
-- Every address starts with the language: `/en`, `/el`, `/ru`, switchable in
-  the header.
+- Every address starts with the language: `/en`, `/el`, `/ru`. The header's
+  globe menu (🌐 EN ˅) lists English · Ελληνικά · Русский and switches the
+  page you are on — same product, same filters — into the other language.
+- Product listings show **20 products a page**.
 - Greek and Russian grammar is handled properly — "1 προϊόν / 2 προϊόντα",
   Russian's three plural forms — not "1 products".
 
@@ -198,6 +269,39 @@ assumed.
 At `/admin`. Not linked from the shop; you type the address. Only accounts
 with the Admin or Super-admin role get in — anyone else sees an ordinary
 "page not found", so the panel does not announce that it exists.
+
+### Every list
+
+- **20 rows a page** in the admin (orders, customers, products, stock, conversations,
+  email activity, subscribers, mailings) and **15** in *My orders*, then
+  *Previous / Next*. **Newest first** unless you choose otherwise.
+- **Click a column heading to sort by it**, click again to reverse (↑ ↓ show
+  which). The choice is in the address, so reload and Back keep it.
+- **Dates** are picked from the shop's own black-and-white calendar (day
+  grid, month and year lists, hour and minute), not the browser's.
+
+### Customers — `/admin/customers`
+
+- Every customer account: name, email, mobile, number of paid orders, total
+  spent, joined, last sign-in, status. Tabs: All, Have ordered, Active,
+  Email not confirmed, Disabled; search by name, email or phone; 20 a page,
+  sortable by any column.
+- One customer: their orders, details, saved addresses, newsletter and
+  offers consent, and **Change email** (they confirm it with a code at their
+  next sign-in), **Send a password-reset code**, **Sign out on every
+  device**, **Disable / Enable account**. Every action is in the audit log.
+  Passwords are never shown.
+
+### Orders — `/admin/orders`
+
+- Tabs: *To do*, All, New, Preparing, Ready to collect, Sent, Delivered,
+  Cancelled; search by number, name, email or phone.
+- One order: items, totals, customer, delivery address or *collect in
+  store*, payment (Stripe), timeline. **Next-step buttons**: *Start
+  preparing* → *Ready to collect* (pickup) or *Sent with BOX NOW* (needs the
+  parcel number) → *Delivered*. Every step emails the customer by itself.
+- **Cancel order** refunds the payment through Stripe and puts the stock
+  back.
 
 ### Overview
 
@@ -320,7 +424,9 @@ emails sent today.
 | Low stock warning at | when a size is flagged here and "only a few left" in the shop |
 | Maximum per size in one order | stops one person clearing out a size |
 | Delivery estimate | the days shown on product pages |
-| Order number prefix | the start of every order number (used once checkout exists) |
+| Order number prefix | the start of every order number |
+| BOX NOW tracking link | the address the parcel number is added to (`{number}`), shown to customers once sent |
+| New accounts confirm their email with a code | on by default; off = sign-up creates the account and signs in at once |
 | Promotion banner on the homepage | show or hide the red strip |
 | Customer-service email | where new-conversation emails go (the shop's contact email if empty) |
 | Close a quiet conversation after | minutes without a message before a chat closes (2–240, default 10) |
@@ -432,9 +538,10 @@ goes to someone who has since bought, emptied the bag or unsubscribed.
 
 ### Accounts
 
-- The registration code **expires after 10 minutes**, allows **5 wrong
-  tries**, can be sent **5 times an hour**, with **60 seconds** between
-  resends.
+- Every code (sign-up, email change, sign-in confirmation) **expires after
+  15 minutes**, allows **5 wrong tries**, can be sent **5 times an hour**,
+  with **30 seconds** between new codes; a new code replaces the old one. The
+  database keeps only sha256(id + code).
 - **8 wrong passwords in 15 minutes** locks that email for a while, to stop
   password-guessing.
 - A wrong password and an unknown email get **the same message**, so the
@@ -478,7 +585,7 @@ Following the rules in the original brief:
 | Never trust the browser | prices, stock, admin status, conversation ownership, the signed-in customer's email and consent are all decided on the server |
 | CSRF | session cookie is `SameSite=Lax` and `httpOnly`; writes are JSON-only |
 | Rate limiting | sign-in lockout; code sending limited per hour with a cooldown; the chat and the newsletter form limited per visitor and per address |
-| Codes expire, limited attempts | 10 minutes, 5 attempts |
+| Codes expire, limited attempts | 15 minutes, 5 attempts, 30 s between new codes |
 | Server-side price, stock, promo checks | always — the browser only sends ids and quantities |
 | No secrets in the code | all in environment variables; `.env.example` lists every one |
 | Personal data | visitors' IP addresses are stored only as a hash |
@@ -551,22 +658,20 @@ So you know exactly where it stands:
 
 | Missing | What that means today |
 |---|---|
-| **Checkout and payment (Stripe)** | the *Checkout* button leads nowhere yet — nothing can be bought |
-| **Orders** | no order list for customers or for you, no order numbers issued |
-| **Order emails** | written, tested and switched on — they start the day checkout creates orders |
+| **BOX NOW integration** | staff type the BOX NOW parcel number by hand; there is no BOX NOW API connection and no locker-picker map (the customer can type a locker name) |
 | **Wishlist, saved addresses** | the database is ready; there are no screens |
 | **Password reset** | the logic and its email exist; there is no "forgot password" page yet |
 | **Notify me when it's back** | the email, storage and trigger are built; the button on sold-out pages is not |
 | **Reviews** | no reviews on the site, so the review-request email stays off |
 | **Later automations** | first/second order, inactive customer, wishlist, price drop, promotion ending, loyalty — the system has room; not built |
-| **Admin: customers** | no customer list |
 | **Admin: creating products** | products come from the demo data; names, descriptions and SEO text are shown in the editor's *Details* section but cannot be edited yet |
 | **Admin: promotions and codes** | they work, but are set in the demo data, not the panel |
 | **Admin: photo upload** | photos go into `public/products` by name |
-| **Brand** | still the placeholder `ATELIER`, with `TODO` company details in the footer — one file, `src/config/brand.ts` |
+| **Brand** | still the placeholder `ATELIER`, with ErgonSite's contact details standing in — one file, `src/config/brand.ts` |
 | **Going live** | not yet deployed to Render; the demo admin password must be changed first |
 | **Search misspellings** | "hoddie" or "legings" find nothing yet; the typo matching compares against a product's whole text instead of single words — a small fix |
 | **Sitemap for Google** | not yet |
 
-The natural next step is **checkout with Stripe and orders**, because that is
-what turns the shop from a catalogue into something that takes money.
+Checkout with Stripe, orders and order tracking are built (see *Checkout*
+above and *Admin → Orders*). The natural next steps are the admin customer
+list and going live on Render.

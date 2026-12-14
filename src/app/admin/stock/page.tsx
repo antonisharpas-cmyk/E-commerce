@@ -6,12 +6,14 @@
  * is the to-do list, not 80 lines of things that are fine.
  * ========================================================================== */
 
+import { nextSort, sortValue } from '@/lib/list-sort'
 import Link from 'next/link'
 import { guardAdmin } from '@/lib/admin'
 import {
   catalogueFacets,
   listStockRows,
   parseStockFilters,
+  STOCK_SORTS,
   stockViewCounts,
   type StockView,
 } from '@/lib/admin-catalog'
@@ -80,7 +82,7 @@ export default async function AdminStockPage({ searchParams }: { searchParams: P
               aria-selected={active}
               title={v.hint}
               href={withParams('/admin/stock', sp, { view: v.key, page: null })}
-              className={`inline-flex items-center gap-2 border px-3.5 py-2.5 text-sm transition-colors ${
+              className={`rounded-xl inline-flex items-center gap-2 border px-3.5 py-2.5 text-sm transition-colors ${
                 active ? 'border-ink bg-ink text-paper' : 'border-line bg-paper hover:border-ink'
               }`}
             >
@@ -133,10 +135,10 @@ export default async function AdminStockPage({ searchParams }: { searchParams: P
           { value: 'attention', label: 'Sold out, then low, first' },
           { value: 'available-asc', label: 'Available, fewest first' },
           { value: 'available-desc', label: 'Available, most first' },
-          { value: 'product', label: 'Product' },
-          { value: 'category', label: 'Category' },
-          { value: 'colour', label: 'Colour' },
-          { value: 'size', label: 'Size' },
+          { value: 'product-asc', label: 'Product' },
+          { value: 'category-asc', label: 'Category' },
+          { value: 'colour-asc', label: 'Colour' },
+          { value: 'size-asc', label: 'Size' },
         ]}
       />
 
@@ -152,6 +154,19 @@ export default async function AdminStockPage({ searchParams }: { searchParams: P
         </Empty>
       ) : (
         <StockEditor
+          sorting={{
+            key: filters.sort?.key ?? null,
+            dir: filters.sort?.dir ?? 'asc',
+            links: Object.fromEntries(
+              STOCK_SORTS.map((k) => [
+                k,
+                withParams('/admin/stock', sp, {
+                  sort: sortValue(nextSort(filters.sort ?? { key: '', dir: 'asc' }, k, 'asc')),
+                  page: null,
+                }),
+              ]),
+            ),
+          }}
           /* A new list (other view, filter or page) starts fresh rather than
              carrying the last list's "Saved ✓" marks. */
           key={JSON.stringify({ ...filters, view })}

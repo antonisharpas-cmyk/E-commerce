@@ -181,6 +181,10 @@ async function main() {
     }
   }
 
+  /* New catalogue products (shoes, five per category …) arrive on the next
+     start without a re-seed: only what is missing is added. */
+  if (isLocal) await run('db:products', [TSX, 'scripts/add-shoes.ts'])
+
   /* New photographs or a new hero video dropped into /public show up on the
      next start, without a re-seed wiping accounts and stock. */
   if (isLocal) await run('media:sync', [TSX, 'scripts/sync-media.ts'])

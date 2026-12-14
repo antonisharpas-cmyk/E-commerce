@@ -22,8 +22,10 @@
  * unsubscribe or confirm someone else by editing a number in a URL.
  * ========================================================================== */
 
+import { ADMIN_PAGE_SIZE, type Sort } from '@/lib/list-sort'
+import { orderBy } from '@/lib/list-sort-sql'
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { and, count, desc, eq, gt, isNotNull, sql } from 'drizzle-orm'
+import { and, count, eq, gt, isNotNull, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import {
   marketingConsents,
@@ -50,7 +52,7 @@ const RESEND_CONFIRMATION_AFTER_MS = 2 * 60 * 1000
 export class NewsletterError extends Error {
   constructor(
     message: string,
-    readonly code: 'CONSENT_REQUIRED' | 'INVALID_TOKEN' | 'ALREADY_SENDING' | 'NO_RECIPIENTS' | 'NO_TEST_ADDRESS',
+    readonly code: 'CONSENT_REQUIRED' | 'INVALID_TOKEN' | 'ALREADY_SENDING' | 'NO_RECIPIENTS' | 'NO_TEST_ADDRESS' | 'ALREADY_SUBSCRIBED',
   ) {
     super(message)
     this.name = 'NewsletterError'
@@ -140,6 +142,12 @@ export async function subscribe(input: SubscribeInput): Promise<{ id: string; em
     .where(sql`lower(${newsletterSubscribers.email}) = ${email}`)
     .limit(1)
 
+  /* Already on the list (by the form before, or by ticking offers on an
+     account): say so — the shop asked for this over hiding it. */
+  if (existing?.status === 'SUBSCRIBED') {
+    throw new NewsletterError('This email is already subscribed.', 'ALREADY_SUBSCRIBED')
+  }
+
   let id: string
   let lastSent: Date | null = null
   if (!existing) {
@@ -164,8 +172,8 @@ export async function subscribe(input: SubscribeInput): Promise<{ id: string; em
     await db
       .update(newsletterSubscribers)
       .set({
-        /* Already subscribed stays subscribed; anything else waits for the link. */
-        status: existing.status === 'SUBSCRIBED' ? 'SUBSCRIBED' : 'PENDING',
+        /* Anything not subscribed waits for the confirmation link. */
+        status: 'PENDING',
         firstName: firstName ?? existing.firstName,
         locale: input.locale,
         consentAt: new Date(),
@@ -310,6 +318,26 @@ export async function unsubscribe(token: string | null | undefined): Promise<{ o
   return { ok: Boolean(existing), locale: asLocale(existing?.locale) }
 }
 
+/** Is this address on the list? (My account, the /newsletter page.) */
+export async function subscriptionStatus(email: string): Promise<'SUBSCRIBED' | 'PENDING' | 'UNSUBSCRIBED' | null> {
+  const [row] = await db
+    .select({ status: newsletterSubscribers.status })
+    .from(newsletterSubscribers)
+    .where(sql`lower(${newsletterSubscribers.email}) = ${email.trim().toLowerCase()}`)
+    .limit(1)
+  return (row?.status as 'SUBSCRIBED' | 'PENDING' | 'UNSUBSCRIBED' | undefined) ?? null
+}
+
+/** Unsubscribe by address — the toggle in My account. Records the "no". */
+export async function unsubscribeEmail(email: string, userId: string | null, ipHash?: string | null): Promise<void> {
+  const address = email.trim().toLowerCase()
+  await db
+    .update(newsletterSubscribers)
+    .set({ status: 'UNSUBSCRIBED', unsubscribedAt: new Date(), updatedAt: new Date() })
+    .where(and(sql`lower(${newsletterSubscribers.email}) = ${address}`, sql`${newsletterSubscribers.status} <> 'UNSUBSCRIBED'`))
+  await db.insert(marketingConsents).values({ email: address, userId, granted: false, source: 'account', ipHash: ipHash ?? null })
+}
+
 /* =============================================================== admin == */
 
 export async function newsletterStats() {
@@ -337,9 +365,15 @@ export async function newsletterStats() {
   }
 }
 
-export const SUBSCRIBERS_PER_PAGE = 50
+export const SUBSCRIBERS_PER_PAGE = ADMIN_PAGE_SIZE
+export const SUBSCRIBER_SORTS = ['email', 'name', 'status', 'locale', 'source', 'consent', 'changed'] as const
 
-export async function listSubscribers(opts: { status?: string; q?: string; page?: number }) {
+export async function listSubscribers(opts: {
+  status?: string
+  q?: string
+  page?: number
+  sort?: Sort<(typeof SUBSCRIBER_SORTS)[number]>
+}) {
   const where = []
   if (opts.status === 'SUBSCRIBED' || opts.status === 'PENDING' || opts.status === 'UNSUBSCRIBED') {
     where.push(eq(newsletterSubscribers.status, opts.status))
@@ -356,7 +390,21 @@ export async function listSubscribers(opts: { status?: string; q?: string; page?
       .select()
       .from(newsletterSubscribers)
       .where(cond)
-      .orderBy(desc(newsletterSubscribers.updatedAt))
+      .orderBy(
+        orderBy(
+          {
+            email: sql`lower(${newsletterSubscribers.email})`,
+            name: sql`lower(${newsletterSubscribers.firstName})`,
+            status: sql`${newsletterSubscribers.status}::text`,
+            locale: sql`${newsletterSubscribers.locale}`,
+            source: sql`${newsletterSubscribers.source}`,
+            consent: sql`${newsletterSubscribers.consentAt}`,
+            changed: sql`coalesce(${newsletterSubscribers.unsubscribedAt}, ${newsletterSubscribers.confirmedAt}, ${newsletterSubscribers.updatedAt})`,
+          },
+          opts.sort ?? { key: 'changed', dir: 'desc' },
+          sql`${newsletterSubscribers.updatedAt} desc, ${newsletterSubscribers.id}`,
+        ),
+      )
       .limit(SUBSCRIBERS_PER_PAGE)
       .offset((page - 1) * SUBSCRIBERS_PER_PAGE),
     db.select({ n: count() }).from(newsletterSubscribers).where(cond),
@@ -365,8 +413,35 @@ export async function listSubscribers(opts: { status?: string; q?: string; page?
   return { rows, total: n, page, pages: Math.max(1, Math.ceil(n / SUBSCRIBERS_PER_PAGE)) }
 }
 
-export async function listCampaigns(limit = 20) {
-  return db.select().from(newsletterCampaigns).orderBy(desc(newsletterCampaigns.createdAt)).limit(limit)
+export const CAMPAIGN_SORTS = ['subject', 'kind', 'status', 'audience', 'sent', 'created'] as const
+
+/** Mailings, 20 a page, newest first unless a column is clicked. */
+export async function listCampaigns(
+  opts: { page?: number; sort?: Sort<(typeof CAMPAIGN_SORTS)[number]>; limit?: number } = {},
+) {
+  const perPage = opts.limit ?? ADMIN_PAGE_SIZE
+  const page = Math.max(1, Math.floor(opts.page ?? 1))
+  const rows = await db
+    .select({ c: newsletterCampaigns, total: sql<number>`count(*) over ()`.mapWith(Number) })
+    .from(newsletterCampaigns)
+    .orderBy(
+      orderBy(
+        {
+          subject: sql`lower(${newsletterCampaigns.subject})`,
+          kind: sql`${newsletterCampaigns.kind}`,
+          status: sql`${newsletterCampaigns.status}::text`,
+          audience: sql`${newsletterCampaigns.recipientCount}`,
+          sent: sql`coalesce(${newsletterCampaigns.finishedAt}, ${newsletterCampaigns.scheduledAt})`,
+          created: sql`${newsletterCampaigns.createdAt}`,
+        },
+        opts.sort ?? { key: 'created', dir: 'desc' },
+        sql`${newsletterCampaigns.createdAt} desc, ${newsletterCampaigns.id}`,
+      ),
+    )
+    .limit(perPage)
+    .offset((page - 1) * perPage)
+  const total = rows[0]?.total ?? 0
+  return { rows: rows.map((r) => r.c), total, page, pages: Math.max(1, Math.ceil(total / perPage)) }
 }
 
 /* ========================================================= campaigns == */

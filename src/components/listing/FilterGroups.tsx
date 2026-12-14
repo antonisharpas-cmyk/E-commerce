@@ -141,7 +141,7 @@ function Check({ on }: { on: boolean }) {
   return (
     <span
       aria-hidden
-      className={`grid h-4 w-4 shrink-0 place-items-center border transition-colors ${on ? 'border-ink bg-ink' : 'border-line-strong bg-paper'}`}
+      className={`grid h-4 w-4 shrink-0 place-items-center rounded-[5px] border transition-colors ${on ? 'border-ink bg-ink' : 'border-line-strong bg-paper'}`}
     >
       {on && (
         <svg viewBox="0 0 12 12" className="h-2.5 w-2.5 text-paper" fill="none" stroke="currentColor" strokeWidth="2">
@@ -307,7 +307,7 @@ export function FilterGroups({
                   aria-pressed={on}
                   disabled={empty && !on}
                   onClick={() => set({ sizes: toggle(value.sizes, size) })}
-                  className={`h-10 min-w-12 border px-3 text-[13px] transition-colors duration-150 ${
+                  className={`h-10 min-w-12 rounded-xl border px-3 text-[13px] transition-colors duration-150 ${
                     on
                       ? 'border-ink bg-ink text-paper'
                       : 'border-line bg-paper text-ink hover:border-ink disabled:cursor-default disabled:border-line disabled:text-line-strong disabled:line-through'

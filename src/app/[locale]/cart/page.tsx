@@ -70,7 +70,7 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
 
       {/* free delivery progress — the threshold is admin-configurable */}
       {shipping && (
-        <div className="mt-6 border border-line px-4 py-3">
+        <div className="mt-6 rounded-2xl border border-line px-4 py-3">
           {shipping.isFree ? (
             <p className="text-sm text-ok">{t('cart.freeDeliveryUnlocked')}</p>
           ) : (
@@ -80,7 +80,7 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
                   amount: money(shipping.spendMoreForFreeCents ?? 0),
                 })}
               </p>
-              <div className="mt-2 h-1 bg-paper-2">
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper-2">
                 <div
                   className="h-full bg-ink transition-all"
                   style={{
@@ -98,13 +98,13 @@ export default async function CartPage({ params }: { params: Promise<{ locale: s
         </div>
       )}
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_22rem]">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         {/* ---------------------------------------------------------- lines */}
         <CartLines locale={locale} view={view} />
 
         {/* -------------------------------------------------------- summary */}
         <aside className="lg:sticky lg:top-28 lg:self-start">
-          <div className="border border-line p-6">
+          <div className="rounded-2xl border border-line p-6">
             <h2 className="label mb-5">{t('cart.total')}</h2>
 
             <dl className="space-y-2.5 text-sm">

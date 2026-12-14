@@ -12,7 +12,14 @@ import { Pool } from 'pg'
 import * as schema from './schema'
 import { sslFor } from './ssl'
 
-const connectionString = process.env.DATABASE_URL
+/* `next build` loads every route to read its settings, and on Render the
+   database only exists once `npm start` has started it on the disk. A pool
+   does not connect until its first query, so during the build an address
+   that is never dialled is enough; nothing renders data at build time (the
+   storefront and admin layouts are force-dynamic). */
+const building = process.env.NEXT_PHASE === 'phase-production-build'
+const connectionString =
+  process.env.DATABASE_URL || (building ? 'postgresql://build@127.0.0.1:1/not-used-during-build' : undefined)
 
 if (!connectionString) {
   throw new Error(

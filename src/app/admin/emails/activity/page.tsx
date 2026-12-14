@@ -10,7 +10,9 @@
 
 import Link from 'next/link'
 import { guardAdmin } from '@/lib/admin'
-import { emailActivity } from '@/lib/automations'
+import { ACTIVITY_SORTS, emailActivity } from '@/lib/automations'
+import { pageOf, parseSort } from '@/lib/list-sort'
+import { SortableThead } from '@/components/SortHeader'
 import { TEMPLATES } from '@/lib/email-templates'
 import { Empty, Pagination, Pill, withParams } from '@/components/admin/ui'
 
@@ -59,15 +61,17 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   const status = one(sp.status) ?? ''
   const kind = one(sp.kind) ?? ''
   const q = one(sp.q) ?? ''
-  const list = await emailActivity({ status: status || undefined, kind: kind || undefined, q, page: Number(one(sp.page)) || 1 })
+  const sort = parseSort(sp.sort, ACTIVITY_SORTS, { key: 'when', dir: 'desc' })
+  const list = await emailActivity({ status: status || undefined, kind: kind || undefined, q, page: pageOf(sp.page), sort })
 
   return (
     <>
       <form className="mb-4 flex flex-wrap items-end gap-2">
         {status && <input type="hidden" name="status" value={status} />}
-        <label>
+        {one(sp.sort) && <input type="hidden" name="sort" value={one(sp.sort)} />}
+        <label className="w-full min-w-0 sm:w-auto">
           <span className="sr-only">Email</span>
-          <select name="kind" defaultValue={kind} className="border border-line bg-paper px-3 py-2.5 text-sm">
+          <select name="kind" defaultValue={kind} className="rounded-xl w-full max-w-full border border-line bg-paper px-3 py-2.5 text-sm sm:w-auto">
             <option value="">Every email</option>
             {TEMPLATES.map((t) => (
               <option key={t.key} value={t.key}>
@@ -84,9 +88,9 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
           defaultValue={q}
           placeholder="Recipient, name or subject"
           aria-label="Search email activity"
-          className="w-64 border border-line bg-paper px-3.5 py-2.5 text-sm outline-none focus:border-ink"
+          className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm outline-none focus:border-ink sm:w-64 sm:flex-none"
         />
-        <button className="border border-ink bg-ink px-4 py-2.5 label text-paper">Filter</button>
+        <button className="rounded-xl border border-ink bg-ink px-4 py-2.5 label text-paper transition-colors hover:bg-ink-soft">Filter</button>
       </form>
 
       <div role="tablist" className="mb-4 flex flex-wrap gap-2">
@@ -96,7 +100,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
             role="tab"
             aria-selected={status === s.value}
             href={withParams('/admin/emails/activity', sp, { status: s.value || null, page: null })}
-            className={`border px-3.5 py-2 text-sm ${status === s.value ? 'border-ink bg-ink text-paper' : 'border-line bg-paper hover:border-ink'}`}
+            className={`rounded-full border px-4 py-2 text-sm transition-colors ${status === s.value ? 'border-ink bg-ink text-paper' : 'border-line bg-paper hover:border-ink'}`}
           >
             {s.label}
           </Link>
@@ -106,17 +110,22 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
       {list.rows.length === 0 ? (
         <Empty>{status || kind || q ? 'Nothing matches.' : 'No emails yet.'}</Empty>
       ) : (
-        <div className="overflow-x-auto border border-line bg-paper">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-paper">
           <table className="w-full min-w-[60rem] text-sm">
-            <thead>
-              <tr className="border-b border-line text-left">
-                {['Email', 'Recipient', 'Subject', 'Triggered', 'Scheduled', 'Sent', 'Status', 'Why'].map((h) => (
-                  <th key={h} className="label px-4 py-3 text-muted">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
+            <SortableThead
+              sort={sort}
+              href={(v) => withParams('/admin/emails/activity', sp, { sort: v, page: null })}
+              cols={[
+                { k: 'email', label: 'Email' },
+                { k: 'recipient', label: 'Recipient' },
+                { k: 'subject', label: 'Subject' },
+                { k: 'triggered', label: 'Triggered', first: 'desc' },
+                { k: 'scheduled', label: 'Scheduled', first: 'desc' },
+                { k: 'sent', label: 'Sent', first: 'desc' },
+                { k: 'status', label: 'Status' },
+                { label: 'Why' },
+              ]}
+            />
             <tbody className="divide-y divide-[var(--color-line)] align-top">
               {list.rows.map((r) => (
                 <tr key={`${r.source}-${r.id}`}>

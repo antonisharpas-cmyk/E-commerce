@@ -56,7 +56,7 @@ export function CartLines({ locale, view }: { locale: Locale; view: CartView }) 
   return (
     <div>
       {error && (
-        <p role="alert" className="mb-4 border border-sale/40 bg-sale/5 px-4 py-3 text-sm text-sale">
+        <p role="alert" className="rounded-2xl mb-4 border border-sale/40 bg-sale/5 px-4 py-3 text-sm text-sale">
           {error}
         </p>
       )}
@@ -119,7 +119,7 @@ export function CartLines({ locale, view }: { locale: Locale; view: CartView }) 
                 )}
 
                 <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-                  <div className="flex items-center border border-line">
+                  <div className="rounded-2xl flex items-center border border-line">
                     <button
                       type="button"
                       disabled={busy || pending}

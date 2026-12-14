@@ -44,7 +44,7 @@ export function PasswordField({
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          className={`w-full border py-3 pl-3.5 pr-12 text-[15px] outline-none transition-colors focus:border-ink ${
+          className={`rounded-xl w-full border py-3 pl-3.5 pr-12 text-[15px] outline-none transition-colors focus:border-ink ${
             error ? 'border-sale' : 'border-line'
           }`}
           {...props}

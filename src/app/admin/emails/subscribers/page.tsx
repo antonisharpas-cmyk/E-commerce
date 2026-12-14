@@ -11,7 +11,9 @@
 
 import Link from 'next/link'
 import { guardAdmin } from '@/lib/admin'
-import { listSubscribers, newsletterStats } from '@/lib/newsletter'
+import { listSubscribers, newsletterStats, SUBSCRIBER_SORTS } from '@/lib/newsletter'
+import { pageOf, parseSort } from '@/lib/list-sort'
+import { SortableThead } from '@/components/SortHeader'
 import { Empty, Pagination, Pill, Stat, withParams } from '@/components/admin/ui'
 
 export const dynamic = 'force-dynamic'
@@ -35,7 +37,8 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
   const sp = await searchParams
   const status = one(sp.status) ?? ''
   const q = one(sp.q) ?? ''
-  const [stats, list] = await Promise.all([newsletterStats(), listSubscribers({ status, q, page: Number(one(sp.page)) || 1 })])
+  const sort = parseSort(sp.sort, SUBSCRIBER_SORTS, { key: 'changed', dir: 'desc' })
+  const [stats, list] = await Promise.all([newsletterStats(), listSubscribers({ status, q, page: pageOf(sp.page), sort })])
 
   return (
     <>
@@ -49,17 +52,18 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
       <section>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-lg font-semibold tracking-tight">Subscribers</h2>
-          <form className="flex gap-2">
+          <form className="flex w-full gap-2 sm:w-auto">
             {status && <input type="hidden" name="status" value={status} />}
+            {typeof sp.sort === 'string' && <input type="hidden" name="sort" value={sp.sort} />}
             <input
               type="search"
               name="q"
               defaultValue={q}
               placeholder="Search email or name"
               aria-label="Search subscribers"
-              className="w-64 border border-line bg-paper px-3.5 py-2.5 text-sm outline-none focus:border-ink"
+              className="min-w-0 flex-1 rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm outline-none focus:border-ink sm:w-64 sm:flex-none"
             />
-            <button className="border border-ink bg-ink px-4 py-2.5 label text-paper">Search</button>
+            <button className="rounded-xl border border-ink bg-ink px-4 py-2.5 label text-paper transition-colors hover:bg-ink-soft">Search</button>
           </form>
         </div>
 
@@ -70,7 +74,7 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
               role="tab"
               aria-selected={status === tab.value}
               href={withParams('/admin/emails/subscribers', sp, { status: tab.value || null, page: null })}
-              className={`border px-3.5 py-2 text-sm ${status === tab.value ? 'border-ink bg-ink text-paper' : 'border-line bg-paper hover:border-ink'}`}
+              className={`rounded-full border px-4 py-2 text-sm transition-colors ${status === tab.value ? 'border-ink bg-ink text-paper' : 'border-line bg-paper hover:border-ink'}`}
             >
               {tab.label}
             </Link>
@@ -80,17 +84,21 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
         {list.rows.length === 0 ? (
           <Empty>{q || status ? 'Nobody matches.' : 'No sign-ups yet. The form is on the homepage and at /newsletter.'}</Empty>
         ) : (
-          <div className="overflow-x-auto border border-line bg-paper">
+          <div className="overflow-x-auto rounded-2xl border border-line bg-paper">
             <table className="w-full min-w-[46rem] text-sm">
-              <thead>
-                <tr className="border-b border-line text-left">
-                  {['Email', 'Name', 'Status', 'Language', 'Joined from', 'Consent given', 'Confirmed / left'].map((h) => (
-                    <th key={h} className="label px-4 py-3 text-muted">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
+              <SortableThead
+                sort={sort}
+                href={(v) => withParams('/admin/emails/subscribers', sp, { sort: v, page: null })}
+                cols={[
+                  { k: 'email', label: 'Email' },
+                  { k: 'name', label: 'Name' },
+                  { k: 'status', label: 'Status' },
+                  { k: 'locale', label: 'Language' },
+                  { k: 'source', label: 'Joined from' },
+                  { k: 'consent', label: 'Consent given', first: 'desc' },
+                  { k: 'changed', label: 'Confirmed / left', first: 'desc' },
+                ]}
+              />
               <tbody className="divide-y divide-[var(--color-line)]">
                 {list.rows.map((r) => (
                   <tr key={r.id}>

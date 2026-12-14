@@ -47,7 +47,7 @@ export default async function AdminHomepagePage() {
             href="/en"
             target="_blank"
             rel="noreferrer"
-            className="label border border-line bg-paper px-4 py-2.5 text-muted transition hover:border-ink hover:text-ink"
+            className="rounded-xl label border border-line bg-paper px-4 py-2.5 text-muted transition hover:border-ink hover:text-ink"
           >
             Open the homepage ↗
           </a>

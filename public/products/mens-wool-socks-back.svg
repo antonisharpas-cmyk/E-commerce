@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img">
+
+  <defs>
+    <linearGradient id="bg-g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#f5f4f2"/>
+      <stop offset="0.55" stop-color="#e9e6e1"/>
+      <stop offset="1" stop-color="#d2cfcb"/>
+    </linearGradient>
+    <radialGradient id="spot-g" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floor-g" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg-g)"/>
+  <rect width="900" height="1200" fill="url(#spot-g)"/>
+  <defs>
+    <linearGradient id="cloth-g" x1="0.15" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#666668"/>
+      <stop offset="0.45" stop-color="#3b3b3d"/>
+      <stop offset="1" stop-color="#333334"/>
+    </linearGradient>
+    <linearGradient id="fold-g" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
+    </linearGradient></defs>
+  
+  <ellipse cx="450" cy="900" rx="300" ry="30" fill="url(#floor-g)"/>
+  
+    <g transform="translate(60 330) rotate(-5 90 300)">
+      <!-- leg and foot in one outline -->
+      <path d="M40 60
+               L140 60
+               L140 330
+               C140 372 152 392 186 400
+               L248 414
+               C292 424 300 470 268 486
+               C236 502 180 496 140 476
+               C86 450 44 410 40 340 Z"
+            fill="url(#cloth-g)"/>
+      <!-- the heel, a shade deeper -->
+      <path d="M40 340 C44 410 86 450 140 476 L140 380 C104 372 66 360 40 340 Z"
+            fill="#29292b" opacity="0.55"/>
+      <!-- toe -->
+      <path d="M248 414 C292 424 300 470 268 486 C252 494 232 494 212 488
+               C246 470 254 440 248 414 Z" fill="#333334"/>
+      <!-- ribbed cuff -->
+      <rect x="34" y="48" width="112" height="86" rx="6" fill="#333334"/>
+      <path d="M44.0 48 L40.6 134 M54.0 48 L50.6 134 M64.0 48 L60.6 134 M74.0 48 L70.6 134 M84.0 48 L80.6 134 M94.0 48 L90.6 134 M104.0 48 L100.6 134 M114.0 48 L110.6 134 M124.0 48 L120.6 134 M134.0 48 L130.6 134 M144.0 48 L140.6 134" stroke="#767677" stroke-width="1.6" opacity="0.5" fill="none"/>
+      <path d="M52 170 L128 170" stroke="#767677" stroke-width="2" opacity="0.35"/>
+      <path d="M52 210 L128 210" stroke="#767677" stroke-width="2" opacity="0.35"/>
+    </g>
+  
+    <g transform="translate(320 360) rotate(0 90 300)">
+      <!-- leg and foot in one outline -->
+      <path d="M40 60
+               L140 60
+               L140 330
+               C140 372 152 392 186 400
+               L248 414
+               C292 424 300 470 268 486
+               C236 502 180 496 140 476
+               C86 450 44 410 40 340 Z"
+            fill="url(#cloth-g)"/>
+      <!-- the heel, a shade deeper -->
+      <path d="M40 340 C44 410 86 450 140 476 L140 380 C104 372 66 360 40 340 Z"
+            fill="#29292b" opacity="0.55"/>
+      <!-- toe -->
+      <path d="M248 414 C292 424 300 470 268 486 C252 494 232 494 212 488
+               C246 470 254 440 248 414 Z" fill="#333334"/>
+      <!-- ribbed cuff -->
+      <rect x="34" y="48" width="112" height="86" rx="6" fill="#333334"/>
+      <path d="M44.0 48 L40.6 134 M54.0 48 L50.6 134 M64.0 48 L60.6 134 M74.0 48 L70.6 134 M84.0 48 L80.6 134 M94.0 48 L90.6 134 M104.0 48 L100.6 134 M114.0 48 L110.6 134 M124.0 48 L120.6 134 M134.0 48 L130.6 134 M144.0 48 L140.6 134" stroke="#767677" stroke-width="1.6" opacity="0.5" fill="none"/>
+      <path d="M52 170 L128 170" stroke="#767677" stroke-width="2" opacity="0.35"/>
+      <path d="M52 210 L128 210" stroke="#767677" stroke-width="2" opacity="0.35"/>
+    </g>
+  
+    <g transform="translate(580 330) rotate(5 90 300)">
+      <!-- leg and foot in one outline -->
+      <path d="M40 60
+               L140 60
+               L140 330
+               C140 372 152 392 186 400
+               L248 414
+               C292 424 300 470 268 486
+               C236 502 180 496 140 476
+               C86 450 44 410 40 340 Z"
+            fill="url(#cloth-g)"/>
+      <!-- the heel, a shade deeper -->
+      <path d="M40 340 C44 410 86 450 140 476 L140 380 C104 372 66 360 40 340 Z"
+            fill="#29292b" opacity="0.55"/>
+      <!-- toe -->
+      <path d="M248 414 C292 424 300 470 268 486 C252 494 232 494 212 488
+               C246 470 254 440 248 414 Z" fill="#333334"/>
+      <!-- ribbed cuff -->
+      <rect x="34" y="48" width="112" height="86" rx="6" fill="#333334"/>
+      <path d="M44.0 48 L40.6 134 M54.0 48 L50.6 134 M64.0 48 L60.6 134 M74.0 48 L70.6 134 M84.0 48 L80.6 134 M94.0 48 L90.6 134 M104.0 48 L100.6 134 M114.0 48 L110.6 134 M124.0 48 L120.6 134 M134.0 48 L130.6 134 M144.0 48 L140.6 134" stroke="#767677" stroke-width="1.6" opacity="0.5" fill="none"/>
+      <path d="M52 170 L128 170" stroke="#767677" stroke-width="2" opacity="0.35"/>
+      <path d="M52 210 L128 210" stroke="#767677" stroke-width="2" opacity="0.35"/>
+    </g>
+</svg>

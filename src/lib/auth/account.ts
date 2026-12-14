@@ -10,14 +10,14 @@
  *  17. marketing consent explicitly logged (append-only consent table)
  * ========================================================================== */
 
-import { and, eq, gt, sql } from 'drizzle-orm'
+import { createHash } from 'node:crypto'
+import { and, eq, gt, isNull, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { addresses, marketingConsents, sessions, users, wishlists } from '@/db/schema'
+import { addresses, marketingConsents, otpCodes, sessions, users, wishlists } from '@/db/schema'
 import { isUniqueViolation } from '../db-errors'
 import { fakeVerifyDelay, hashPassword, needsRehash, verifyPassword } from './password'
-import { OtpError, verifyOtp } from './otp'
+import { OtpError, verifyOtp, verifyOtpById, type PendingRegistration } from './otp'
 import { createSession, revokeAllSessionsForUser, type SessionUser } from './session'
-import type { AddressInput } from '../validation'
 
 export class AccountError extends Error {
   constructor(
@@ -29,42 +29,58 @@ export class AccountError extends Error {
       | 'ACCOUNT_DISABLED'
       | 'LOCKED_OUT'
       | 'WRONG_PASSWORD'
-      | 'PENDING_PAYLOAD_MISSING',
+      | 'PENDING_PAYLOAD_MISSING'
+      | 'EMAIL_UNVERIFIED'
+      | 'SAME_EMAIL'
+      | 'NO_PENDING_EMAIL',
     readonly retryAfterSeconds?: number,
+    /** EMAIL_UNVERIFIED: who signed in, so the caller can send the code. */
+    readonly pendingUser?: { id: string; email: string; firstName: string; locale: string },
   ) {
     super(message)
     this.name = 'AccountError'
   }
 }
 
-type PendingRegistration = {
-  firstName: string
-  lastName: string
-  email: string
-  phone: string
-  passwordHash: string
-  marketingConsent: boolean
-  address: AddressInput | null
-  locale: string
-}
-
 /* ----------------------------------------------------- finish registration -- */
 
-/**
- * Step 4–5 of section 9: the code checks out, so create the account.
- *
- * Everything happens in one transaction — user, address, wishlist, consent
- * record. A half-created customer with no wishlist row is a bug that only
- * shows up later, on the wishlist page.
- */
-export async function completeRegistration(
-  email: string,
-  code: string,
-  meta: { userAgent?: string | null; ip?: string | null } = {},
-): Promise<{ user: SessionUser; token: string; expiresAt: Date }> {
-  const verified = await verifyOtp(email, code, 'REGISTRATION')
+type Meta = { userAgent?: string | null; ip?: string | null }
 
-  const pending = verified.pendingPayload as PendingRegistration | null
+/** The caller's IP, hashed — kept with a consent as evidence, never raw. */
+const ipHashOf = (ip?: string | null) => {
+  const last = ip?.split(',').at(-1)?.trim()
+  return last ? createHash('sha256').update(last).digest('hex') : null
+}
+
+/**
+ * The code checks out (by the address it was sent to — tests and older
+ * callers). See completeRegistrationById for the form's path.
+ */
+export async function completeRegistration(email: string, code: string, meta: Meta = {}) {
+  const verified = await verifyOtp(email, code, 'REGISTRATION')
+  return createAccount(verified.pendingPayload as PendingRegistration | null, meta, { emailConfirmed: true })
+}
+
+/** The sign-up form's step 2: the code for sign-up `c`. */
+export async function completeRegistrationById(id: string, code: string, meta: Meta = {}) {
+  const verified = await verifyOtpById(id, code, 'REGISTRATION')
+  return createAccount(verified.pendingPayload as PendingRegistration | null, meta, { emailConfirmed: true })
+}
+
+/**
+ * Create the customer — after the emailed code, or straight from the form
+ * when the admin switched codes off ("New accounts confirm their email with
+ * a code").
+ *
+ * One transaction: customer, address, wishlist, consent record. Then, outside
+ * it: earlier guest orders with the same (confirmed) email are linked, the
+ * marketing wish becomes a real subscription, and the welcome email is queued.
+ */
+export async function createAccount(
+  pending: PendingRegistration | null,
+  meta: Meta = {},
+  opts: { emailConfirmed: boolean },
+): Promise<{ user: SessionUser; token: string; expiresAt: Date; linkedOrders: number }> {
   if (!pending?.passwordHash) {
     throw new AccountError(
       'That registration could not be completed. Please sign up again.',
@@ -87,7 +103,9 @@ export async function completeRegistration(
           firstName: pending.firstName,
           lastName: pending.lastName,
           role: 'CUSTOMER',
-          emailVerifiedAt: new Date(),
+          emailVerifiedAt: opts.emailConfirmed ? new Date() : null,
+          /* The sign-up tick says "offers by email and SMS". */
+          offersSms: pending.marketingConsent === true,
           locale: ['en', 'el', 'ru'].includes(pending.locale) ? pending.locale : 'en',
         })
         .returning({ id: users.id })
@@ -122,13 +140,16 @@ export async function completeRegistration(
     await tx.insert(wishlists).values({ userId: created.id }).onConflictDoNothing()
 
     /* Rule 17: record the answer either way, so "did they opt in?" has a
-       provable answer rather than an absence of evidence. */
+       provable answer — with the time (createdAt) and the hashed IP. Only
+       now, with the address proven, does a tick become consent (email and
+       SMS offers). With codes switched off it is recorded the same way, and
+       the newsletter below asks the address to confirm first. */
     await tx.insert(marketingConsents).values({
       email: pending.email,
       userId: created.id,
       granted: pending.marketingConsent,
       source: 'registration',
-      ipHash: null,
+      ipHash: ipHashOf(meta.ip),
     })
 
     return created.id
@@ -137,21 +158,47 @@ export async function completeRegistration(
   const [row] = await db.select().from(users).where(eq(users.id, userId)).limit(1)
   const { token, expiresAt } = await createSession(userId, meta)
 
-  /* Ticked "email me about new arrivals" — and the address was just proven by
-     the one-time code, so this is a confirmed subscription. Unticked means
-     nothing is added. A mailing-list hiccup never fails a registration. */
+  /* Guest orders placed with this address become the customer's — only for
+     a proven address, or anyone could claim a stranger's orders by typing
+     their email into the sign-up form. */
+  let linkedOrders = 0
+  if (opts.emailConfirmed) {
+    try {
+      const { linkGuestOrders } = await import('@/lib/orders')
+      linkedOrders = await linkGuestOrders(userId, row.email)
+    } catch (err) {
+      console.error('[account] guest orders not linked', err)
+    }
+  }
+
+  /* Ticked "send me offers". With the address proven by the code this is a
+     confirmed subscription; without a code the newsletter sends its own
+     "confirm your subscription" email first. Unticked adds nothing. A
+     mailing-list hiccup never fails a registration. */
   if (pending.marketingConsent === true) {
     try {
-      const { subscribeVerified, asLocale } = await import('@/lib/newsletter')
-      await subscribeVerified({
-        email: row.email,
-        firstName: row.firstName,
-        locale: asLocale(pending.locale),
-        userId,
-        source: 'registration',
-        /* The account welcome below says it; one welcome, not two. */
-        sendWelcome: false,
-      })
+      const { subscribe, subscribeVerified, asLocale } = await import('@/lib/newsletter')
+      if (opts.emailConfirmed) {
+        await subscribeVerified({
+          email: row.email,
+          firstName: row.firstName,
+          locale: asLocale(pending.locale),
+          userId,
+          source: 'registration',
+          /* The account welcome below says it; one welcome, not two. */
+          sendWelcome: false,
+        })
+      } else {
+        await subscribe({
+          email: row.email,
+          firstName: row.firstName,
+          locale: asLocale(pending.locale),
+          consent: true,
+          source: 'registration',
+          userId,
+          ipHash: ipHashOf(meta.ip),
+        })
+      }
     } catch (err) {
       console.error('[account] newsletter opt-in not recorded', err)
     }
@@ -178,6 +225,7 @@ export async function completeRegistration(
     },
     token,
     expiresAt,
+    linkedOrders,
   }
 }
 
@@ -258,6 +306,18 @@ export async function login(
 
   clearFailures(key)
 
+  /* Staff changed this email in the admin: the right password is not enough
+     until the new address is proven. No session yet — the caller sends a
+     code (to the address now on the account) and asks for it. */
+  if (row.emailUnverified) {
+    throw new AccountError(
+      'Please confirm your email address to continue.',
+      'EMAIL_UNVERIFIED',
+      undefined,
+      { id: row.id, email: row.email, firstName: row.firstName, locale: row.locale },
+    )
+  }
+
   /* Opportunistic upgrade if the stored hash predates the current cost. */
   if (needsRehash(row.passwordHash)) {
     const upgraded = await hashPassword(password)
@@ -265,6 +325,7 @@ export async function login(
   }
 
   const { token, expiresAt } = await createSession(row.id, meta)
+  await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, row.id))
 
   return {
     user: {
@@ -279,6 +340,141 @@ export async function login(
     token,
     expiresAt,
   }
+}
+
+/**
+ * Sign-in step 2 for an address staff changed: the code `c` was sent to it.
+ * Proves the address, clears the flag, links guest orders, starts a session.
+ */
+export async function confirmLoginEmail(id: string, code: string, meta: Meta = {}) {
+  const verified = await verifyOtpById(id, code, 'EMAIL_CHANGE')
+  const payload = verified.pendingPayload as { userId?: string; kind?: string } | null
+  if (!payload?.userId || payload.kind !== 'login') {
+    throw new OtpError('That code is no longer valid. Start again.', 'NOT_FOUND')
+  }
+  const [row] = await db
+    .update(users)
+    .set({ emailUnverified: false, emailVerifiedAt: new Date(), lastLoginAt: new Date(), updatedAt: new Date() })
+    .where(and(eq(users.id, payload.userId), sql`lower(${users.email}) = ${verified.email.toLowerCase()}`))
+    .returning()
+  if (!row || !row.isActive) {
+    throw new OtpError('That code is no longer valid. Start again.', 'NOT_FOUND')
+  }
+  try {
+    const { linkGuestOrders } = await import('@/lib/orders')
+    await linkGuestOrders(row.id, row.email)
+  } catch (err) {
+    console.error('[account] guest orders not linked', err)
+  }
+  const { token, expiresAt } = await createSession(row.id, meta)
+  return {
+    user: {
+      id: row.id,
+      email: row.email,
+      firstName: row.firstName,
+      lastName: row.lastName,
+      phone: row.phone,
+      role: row.role,
+      emailVerifiedAt: row.emailVerifiedAt,
+    },
+    token,
+    expiresAt,
+  }
+}
+
+/* ------------------------------------------------------------ email change -- */
+
+/**
+ * My Account → change email, step 1. The current password is asked for, so a
+ * borrowed or stolen session cannot move the account to another inbox. The
+ * new address waits as pendingEmail; the current one stays in force.
+ */
+export async function startEmailChange(userId: string, newEmail: string, currentPassword: string) {
+  const [row] = await db.select().from(users).where(eq(users.id, userId)).limit(1)
+  if (!row || !(await verifyPassword(currentPassword, row.passwordHash))) {
+    throw new AccountError('Your current password is not correct.', 'WRONG_PASSWORD')
+  }
+  const email = newEmail.trim().toLowerCase()
+  if (email === row.email.toLowerCase()) {
+    throw new AccountError('That is already your email address.', 'SAME_EMAIL')
+  }
+  const { issueEmailCodeForUser } = await import('./otp')
+  const issued = await issueEmailCodeForUser(userId, email, 'change')
+  await db.update(users).set({ pendingEmail: email, updatedAt: new Date() }).where(eq(users.id, userId))
+  return { ...issued, email, firstName: row.firstName, locale: row.locale }
+}
+
+/** Step 2: the code sent to the new address. Replaces the email. */
+export async function confirmEmailChange(userId: string, id: string, code: string) {
+  const verified = await verifyOtpById(id, code, 'EMAIL_CHANGE')
+  const payload = verified.pendingPayload as { userId?: string; kind?: string } | null
+  if (payload?.userId !== userId || payload.kind !== 'change') {
+    throw new OtpError('That code is no longer valid. Start again.', 'NOT_FOUND')
+  }
+  const [row] = await db.select().from(users).where(eq(users.id, userId)).limit(1)
+  if (!row || row.pendingEmail?.toLowerCase() !== verified.email.toLowerCase()) {
+    throw new AccountError('There is no email change waiting.', 'NO_PENDING_EMAIL')
+  }
+  const oldEmail = row.email
+  try {
+    await db
+      .update(users)
+      .set({
+        email: verified.email.toLowerCase(),
+        pendingEmail: null,
+        emailUnverified: false,
+        emailVerifiedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+  } catch (err) {
+    if (isUniqueViolation(err, 'users_email_unique')) {
+      throw new AccountError('This email address is already registered.', 'EMAIL_TAKEN')
+    }
+    throw err
+  }
+  try {
+    const { linkGuestOrders } = await import('@/lib/orders')
+    await linkGuestOrders(userId, verified.email)
+  } catch (err) {
+    console.error('[account] guest orders not linked', err)
+  }
+  return { email: verified.email.toLowerCase(), oldEmail }
+}
+
+/** "Cancel" on a waiting change: the code stops working. */
+export async function cancelEmailChange(userId: string) {
+  await db.update(users).set({ pendingEmail: null, updatedAt: new Date() }).where(eq(users.id, userId))
+  await db
+    .update(otpCodes)
+    .set({ consumedAt: new Date(), pendingPayload: null })
+    .where(
+      and(
+        eq(otpCodes.purpose, 'EMAIL_CHANGE'),
+        sql`${otpCodes.pendingPayload} ->> 'userId' = ${userId}`,
+        isNull(otpCodes.consumedAt),
+      ),
+    )
+}
+
+/**
+ * Staff changed a customer's email in the admin. The account is marked
+ * emailUnverified and signed out everywhere: at the next sign-in the
+ * customer confirms the new address with a code before getting in.
+ */
+export async function adminChangeCustomerEmail(customerId: string, newEmail: string) {
+  const email = newEmail.trim().toLowerCase()
+  const [clash] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(sql`lower(${users.email}) = ${email}`, sql`${users.id} <> ${customerId}`))
+    .limit(1)
+  if (clash) throw new AccountError('This email address is already registered.', 'EMAIL_TAKEN')
+  await db
+    .update(users)
+    .set({ email, pendingEmail: null, emailUnverified: true, emailVerifiedAt: null, updatedAt: new Date() })
+    .where(eq(users.id, customerId))
+  await revokeAllSessionsForUser(customerId)
 }
 
 /* --------------------------------------------------------------- passwords -- */

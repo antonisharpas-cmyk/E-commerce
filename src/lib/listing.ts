@@ -17,7 +17,7 @@ export type ListingContext = {
   kind?: 'new' | 'sale' | 'search'
 }
 
-export const PER_PAGE = 24
+export const PER_PAGE = 20
 
 export function toProductQuery(f: ListingFilters, ctx: ListingContext, locale: Locale): ProductQuery {
   return {

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img">
+
+  <defs>
+    <linearGradient id="bg-g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#f5f4f2"/>
+      <stop offset="0.55" stop-color="#e9e6e1"/>
+      <stop offset="1" stop-color="#d2cfcb"/>
+    </linearGradient>
+    <radialGradient id="spot-g" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floor-g" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg-g)"/>
+  <rect width="900" height="1200" fill="url(#spot-g)"/>
+  <defs>
+    <linearGradient id="cloth-g" x1="0.15" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#555e72"/>
+      <stop offset="0.45" stop-color="#25304a"/>
+      <stop offset="1" stop-color="#202940"/>
+    </linearGradient>
+    <linearGradient id="fold-g" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
+    </linearGradient></defs>
+  
+  <ellipse cx="450" cy="928" rx="290" ry="32" fill="url(#floor-g)"/>
+  <path d="M286 320 C208 356 180 430 166 660 L272 688 C290 530 300 420 310 368 Z" fill="url(#cloth-g)"/>
+  <path d="M614 320 C692 356 720 430 734 660 L628 688 C610 530 600 420 590 368 Z" fill="url(#cloth-g)"/>
+  <path d="M310 332 C372 294 528 294 590 332 L626 360 C650 520 654 720 650 900
+           L250 900 C246 720 250 520 274 360 Z" fill="url(#cloth-g)"/>
+  <path d="M470 302 C548 302 588 314 626 360 C650 520 654 720 650 900 L470 900 Z"
+        fill="url(#fold-g)"/>
+  <!-- camp collar -->
+  <path d="M368 306 C398 300 402 340 448 366 C494 340 498 300 528 306
+           C520 348 500 372 448 392 C396 372 376 348 368 306 Z" fill="#202940"/>
+  <path d="M300 420 C380 400 520 400 600 420" stroke="#666e80" stroke-width="3" opacity="0.6" fill="none"/>
+  <path d="M274 360 C258 520 252 720 250 886" fill="none" stroke="#666e80" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+  <path d="M626 360 C642 520 648 720 650 886" fill="none" stroke="#666e80" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+</svg>

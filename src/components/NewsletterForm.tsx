@@ -7,9 +7,9 @@
  * consent box starts unticked and the button refuses without it — and so does
  * the server, which is the check that counts.
  *
- * After sending, the form says "check your inbox" for every valid address,
- * including ones already on the list: saying "you're already subscribed"
- * would tell anyone typing an address whether that person shops here.
+ * After sending: "check your inbox" for a new address, "you're subscribed"
+ * for a signed-in customer's own address, and "already subscribed" when the
+ * address is already on the list.
  * ========================================================================== */
 
 import Link from 'next/link'
@@ -17,21 +17,24 @@ import { useId, useState } from 'react'
 import type { Locale } from '@/config/brand'
 import { getTranslator } from '@/i18n/messages'
 
-type State = 'idle' | 'sending' | 'done'
+type State = 'idle' | 'sending' | 'done' | 'subscribed'
 
 export function NewsletterForm({
   locale,
   source,
   tone = 'light',
+  initialEmail = '',
 }: {
   locale: Locale
   source: 'homepage' | 'footer' | 'newsletter_page' | 'help'
   /** `dark` for use on an ink background. */
   tone?: 'light' | 'dark'
+  /** A signed-in customer's address, filled in for them. */
+  initialEmail?: string
 }) {
   const t = getTranslator(locale)
   const id = useId()
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(initialEmail)
   const [firstName, setFirstName] = useState('')
   const [consent, setConsent] = useState(false)
   const [website, setWebsite] = useState('')
@@ -58,14 +61,16 @@ export function NewsletterForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim(), firstName: firstName.trim() || null, consent, locale, source, website }),
       })
-      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string }
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; subscribed?: boolean }
       if (res.ok && data.ok) {
-        setState('done')
+        setState(data.subscribed ? 'subscribed' : 'done')
         return
       }
       setState('idle')
       setError(
-        data.error === 'RATE_LIMITED'
+        data.error === 'ALREADY_SUBSCRIBED'
+          ? t('news.alreadySubscribed')
+          : data.error === 'RATE_LIMITED'
           ? t('news.tooMany')
           : data.error === 'CONSENT_REQUIRED'
             ? t('news.consentRequired')
@@ -79,11 +84,11 @@ export function NewsletterForm({
     }
   }
 
-  if (state === 'done') {
+  if (state === 'done' || state === 'subscribed') {
     return (
-      <p role="status" className={`border px-5 py-4 text-sm leading-relaxed ${dark ? 'border-paper/30' : 'border-line bg-paper'}`}>
+      <p role="status" className={`rounded-2xl border px-5 py-4 text-sm leading-relaxed ${dark ? 'border-paper/30' : 'border-line bg-paper'}`}>
         <span aria-hidden className="mr-2">✓</span>
-        {t('news.checkInbox', { email: email.trim() })}
+        {state === 'subscribed' ? t('news.subscribedNow') : t('news.checkInbox', { email: email.trim() })}
       </p>
     )
   }

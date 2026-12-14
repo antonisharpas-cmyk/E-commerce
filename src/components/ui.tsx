@@ -5,11 +5,11 @@ import type { ReactNode } from 'react'
 
 export const button = {
   primary:
-    'inline-flex items-center justify-center gap-2 bg-ink px-6 py-3.5 label text-paper transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-6 py-3.5 label text-paper shadow-[0_6px_16px_-6px_rgba(17,17,17,0.45)] transition-all duration-200 hover:-translate-y-px hover:bg-ink-soft hover:shadow-[0_10px_22px_-8px_rgba(17,17,17,0.5)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none disabled:hover:translate-y-0',
   secondary:
-    'inline-flex items-center justify-center gap-2 border border-ink bg-paper px-6 py-3.5 label text-ink transition-colors hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex items-center justify-center gap-2 rounded-xl border border-ink/80 bg-paper px-6 py-3.5 label text-ink transition-all duration-200 hover:-translate-y-px hover:bg-ink hover:text-paper active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40',
   quiet:
-    'inline-flex items-center justify-center gap-2 border border-line bg-paper px-4 py-2.5 label text-ink-soft transition-colors hover:border-ink hover:text-ink',
+    'inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5 label text-ink-soft transition-colors hover:border-ink hover:text-ink',
 }
 
 export function Price({
@@ -60,7 +60,7 @@ export function Badge({
     sale: 'bg-sale text-paper',
     muted: 'bg-paper-2 text-ink-soft border border-line',
   }
-  return <span className={`label px-2 py-1 ${tones[tone]}`}>{children}</span>
+  return <span className={`label rounded-full px-2.5 py-1 ${tones[tone]}`}>{children}</span>
 }
 
 export function SectionHead({
@@ -81,7 +81,7 @@ export function SectionHead({
         {sub && <p className="mt-1.5 text-sm text-muted">{sub}</p>}
       </div>
       {href && hrefLabel && (
-        <Link href={href} className="label border-b border-ink pb-0.5 hover:text-ink-soft">
+        <Link href={href} className="label inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 transition-colors hover:border-ink">
           {hrefLabel}
         </Link>
       )}
@@ -103,7 +103,7 @@ export function ProductImage({
   className?: string
 }) {
   return (
-    <div className={`relative aspect-3/4 overflow-hidden bg-paper-2 ${className}`}>
+    <div className={`relative aspect-3/4 overflow-hidden rounded-2xl bg-paper-2 ${className}`}>
       {src ? (
         /* eslint-disable-next-line @next/next/no-img-element -- the seed uses
            inline SVG data URIs, which next/image cannot optimise. Swap to

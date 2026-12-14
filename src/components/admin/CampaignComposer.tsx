@@ -19,6 +19,7 @@
  * another marketing email within the frequency limit is skipped for this one.
  * ========================================================================== */
 
+import { DateTimePicker } from '@/components/DateTimePicker'
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -194,7 +195,7 @@ export function CampaignComposer({
           ).map(([value, label, hint]) => (
             <label
               key={value}
-              className={`flex cursor-pointer items-start gap-2.5 border px-4 py-3 text-sm ${kind === value ? 'border-ink' : 'border-line hover:border-ink-soft'}`}
+              className={`rounded-xl flex cursor-pointer items-start gap-2.5 border px-4 py-3 text-sm ${kind === value ? 'border-ink' : 'border-line hover:border-ink-soft'}`}
             >
               <input type="radio" name="kind" checked={kind === value} onChange={() => pickKind(value)} className="mt-0.5 accent-[var(--color-ink)]" />
               <span>
@@ -230,7 +231,7 @@ export function CampaignComposer({
               ['pick', 'Pick up to six'],
             ] as const
           ).map(([value, label]) => (
-            <label key={value} className={`flex cursor-pointer items-center gap-2 border px-3 py-2 ${source === value ? 'border-ink' : 'border-line'}`}>
+            <label key={value} className={`rounded-xl flex cursor-pointer items-center gap-2 border px-3 py-2 ${source === value ? 'border-ink' : 'border-line'}`}>
               <input type="radio" name="source" checked={source === value} onChange={() => setSource(value)} className="accent-[var(--color-ink)]" />
               {label}
             </label>
@@ -249,7 +250,7 @@ export function CampaignComposer({
           </label>
         )}
         {source === 'pick' && (
-          <div className="mt-3 border border-line">
+          <div className="rounded-2xl mt-3 border border-line">
             <input
               type="search"
               value={filter}
@@ -344,7 +345,7 @@ export function CampaignComposer({
               Later
             </label>
             {when === 'later' && (
-              <input type="datetime-local" value={at} min={minLocal} onChange={(e) => setAt(e.target.value)} aria-label="Send at" className={`${input.replace("w-full ", "")} w-auto`} />
+              <DateTimePicker value={at} min={minLocal} onChange={setAt} withTime label="Send at" className="w-full sm:w-72" />
             )}
           </div>
         </fieldset>

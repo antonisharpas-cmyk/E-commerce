@@ -16,27 +16,37 @@ export const BRAND = {
   tagline: 'Fashion, Cyprus',
 
   /** Appears in the footer. Required of an EU online trader — see LAUNCH notes. */
+  /* PLACEHOLDER — ErgonSite's own details stand in until the shop's are
+     ready. Change them here and the whole site, the emails and /link follow.
+     An empty registration or VAT number is simply not shown. */
   legal: {
-    companyName: 'TODO Trading Ltd',
-    registrationNumber: 'TODO',
-    vatNumber: 'TODO',
+    companyName: 'ErgonSite',
+    registrationNumber: '',
+    vatNumber: '',
   },
 
   contact: {
-    email: 'hello@example.com',
-    phone: '+357 00 000000',
+    email: 'info@ergonsite.com',
+    phone: '+357 96 400 240',
     whatsapp: '',
-    addressLines: ['TODO Street 1', 'Larnaca', 'Cyprus'],
+    addressLines: ['Larnaca', 'Cyprus'],
     /* Store pickup point shown at checkout and on the order page. */
     pickupName: 'Larnaca store',
     openingHours: 'Mon–Fri 10:00–19:00 · Sat 10:00–15:00',
   },
 
   social: {
-    instagram: '',
-    facebook: '',
+    instagram: 'https://www.instagram.com/ergonsite/',
+    facebook: 'https://www.facebook.com/profile.php?id=61593076966436',
+    linkedin: 'https://www.linkedin.com/company/ergonsite/',
     tiktok: '',
   },
+
+  /** The main website the /link page sends people to (empty = this shop). */
+  website: '',
+
+  /** "Developed & designed by" in the footer and on /link. */
+  credit: { name: 'ErgonSite', url: 'https://www.ergonsite.com' },
 
   /* Storefront palette. Deliberately restrained — in fashion retail the product
      photography carries the colour and the interface stays out of its way. */

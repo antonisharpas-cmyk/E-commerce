@@ -23,6 +23,7 @@
  * ========================================================================== */
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import type { StockRow } from '@/lib/admin-catalog'
 import { StatusBadge, StockCount, Swatch, Thumb } from './ui'
@@ -57,29 +58,37 @@ export function StockEditor({
   lines,
   lowStockThreshold: low,
   compact = false,
+  sorting,
 }: {
   lines: StockLine[]
   lowStockThreshold: number
+  /** Column headings that sort the list: for each column key, the link a
+   *  click goes to, and which column / direction is current. */
+  sorting?: { links: Record<string, string>; key: string | null; dir: 'asc' | 'desc' }
   /** Inside one product's editor: no image / product / status columns. */
   compact?: boolean
 }) {
+  const router = useRouter()
+  const fresh = (l: StockLine): LineState => ({
+    value: String(l.onHand),
+    status: 'idle' as const,
+    onHand: l.onHand,
+    reserved: l.reserved,
+    available: l.available,
+  })
   const [state, setState] = useState<Record<string, LineState>>(() =>
-    Object.fromEntries(
-      lines.map((l) => [
-        l.variantId,
-        {
-          value: String(l.onHand),
-          status: 'idle' as const,
-          onHand: l.onHand,
-          reserved: l.reserved,
-          available: l.available,
-        },
-      ]),
-    ),
+    Object.fromEntries(lines.map((l) => [l.variantId, fresh(l)])),
   )
+  /* After a save the page refreshes its counts in the background; a line
+     that arrives with that refresh starts from its server figures. */
+  const rowOf = (l: StockLine) => state[l.variantId] ?? fresh(l)
   const inputs = useRef<(HTMLInputElement | null)[]>([])
 
-  const patch = (id: string, next: Partial<LineState>) => setState((s) => ({ ...s, [id]: { ...s[id], ...next } }))
+  const patch = (id: string, next: Partial<LineState>) =>
+    setState((s) => {
+      const base = s[id] ?? fresh(lines.find((l) => l.variantId === id)!)
+      return { ...s, [id]: { ...base, ...next } }
+    })
 
   const focusLine = (index: number) => {
     const el = inputs.current[index]
@@ -93,7 +102,7 @@ export function StockEditor({
 
   async function save(line: StockLine) {
     if (inFlight.current.has(line.variantId)) return
-    const row = state[line.variantId]
+    const row = rowOf(line)
     const typed = row.value.trim()
     if (!/^\d+$/.test(typed)) {
       patch(line.variantId, {
@@ -147,6 +156,8 @@ export function StockEditor({
         value: String(onHand),
         message: undefined,
       })
+      /* The view tabs' counts and the header numbers follow at once. */
+      router.refresh()
     } catch {
       patch(line.variantId, {
         status: 'error',
@@ -163,23 +174,23 @@ export function StockEditor({
     : 'md:grid-cols-[3rem_minmax(0,2fr)_minmax(0,1.1fr)_4rem_minmax(0,1.1fr)_6.5rem_3.5rem_6.5rem_7.5rem_3rem]'
 
   return (
-    <div className="border border-line bg-paper">
-      <div aria-hidden className={`hidden gap-4 border-b border-line px-4 py-3 label text-muted md:grid ${cols}`}>
+    <div className="rounded-2xl border border-line bg-paper">
+      <div className={`hidden gap-4 border-b border-line px-4 py-3 label text-muted md:grid ${cols}`}>
         {!compact && <span />}
-        {!compact && <span>Product</span>}
-        <span>Colour</span>
-        <span>Size</span>
-        <span>SKU</span>
+        {!compact && <Head k="product" label="Product" sorting={sorting} />}
+        <Head k="colour" label="Colour" sorting={sorting} />
+        <Head k="size" label="Size" sorting={sorting} />
+        <Head k="sku" label="SKU" sorting={sorting} />
         <span>On shelf</span>
         <span>Held</span>
-        <span>Available</span>
-        {!compact ? <span>Product status</span> : <span />}
+        <Head k="available" label="Available" sorting={sorting} />
+        {!compact ? <Head k="status" label="Product status" sorting={sorting} /> : <span />}
         {!compact && <span />}
       </div>
 
       <ul className="divide-y divide-[var(--color-line)]">
         {lines.map((line, index) => {
-          const row = state[line.variantId]
+          const row = rowOf(line)
           const tint =
             row.status === 'error'
               ? 'bg-sale/5'
@@ -314,5 +325,29 @@ export function StockEditor({
         })}
       </ul>
     </div>
+  )
+}
+
+/* A column heading: a sorting link when the list is sortable, plain text
+   otherwise (a product's own page). */
+function Head({
+  k,
+  label,
+  sorting,
+}: {
+  k: string
+  label: string
+  sorting?: { links: Record<string, string>; key: string | null; dir: 'asc' | 'desc' }
+}) {
+  const href = sorting?.links[k]
+  if (!href) return <span>{label}</span>
+  const active = sorting.key === k
+  return (
+    <Link href={href} scroll={false} title={`Sort by ${label.toLowerCase()}`} className={`group inline-flex items-center gap-1 hover:text-ink ${active ? 'text-ink' : ''}`}>
+      <span>{label}</span>
+      <span aria-hidden className={active ? '' : 'opacity-30 group-hover:opacity-70'}>
+        {active ? (sorting.dir === 'asc' ? '↑' : '↓') : '↕'}
+      </span>
+    </Link>
   )
 }

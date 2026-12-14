@@ -1,3 +1,6 @@
+import { Credit, SocialIcons } from './SocialIcons'
+import { Suspense } from 'react'
+import { LanguageMenu } from './LanguageMenu'
 import Link from 'next/link'
 import { BRAND, LOCALE_LABELS, LOCALES, type Locale } from '@/config/brand'
 import { getTranslator } from '@/i18n/messages'
@@ -5,13 +8,14 @@ import { t as tr } from '@/lib/catalog'
 import type { CategoryNode } from '@/lib/catalog'
 import { SearchBox } from './SearchBox'
 import { MobileNav } from './MobileNav'
-import { HeaderBag, UserIcon } from './HeaderIcons'
+import { HeaderBag, TrackIcon, UserIcon } from './HeaderIcons'
 
 /* Server component. The interactive pieces — search, the bag count and the
    mobile drawer — are small client components.
 
-   Desktop:  Logo · Shop (the category menu) · Search · Account · Bag
-   Mobile:   Logo · Search · Account · Bag · Menu */
+   Desktop:  Logo · Shop (the category menu) · Search · Track order · Account · Bag
+   Phone:    Logo · Search · Menu at the top, and Sign in · Bag · Track order
+             in a bar along the bottom (MobileBar), like an app. */
 
 export function Header({
   locale,
@@ -52,7 +56,7 @@ export function Header({
               </Link>
 
               {root.children.length > 0 && (
-                <div className="invisible absolute top-full left-0 min-w-56 border border-line bg-paper opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 focus-within:visible focus-within:opacity-100">
+                <div className="rounded-2xl invisible absolute top-full left-0 min-w-56 border border-line bg-paper opacity-0 shadow-lg transition-opacity group-hover:visible group-hover:opacity-100 focus-within:visible focus-within:opacity-100">
                   <ul className="py-2">
                     {root.children.map((child) => (
                       <li key={child.id}>
@@ -83,34 +87,31 @@ export function Header({
             {t('nav.help')}
           </Link>
 
-          {/* language switcher — a plain form so it works without JS */}
-          <div className="hidden items-center gap-1 sm:flex" role="group" aria-label={t('nav.language')}>
-            {LOCALES.map((code) => (
-              <Link
-                key={code}
-                href={`/${code}`}
-                hrefLang={code}
-                aria-current={code === locale ? 'true' : undefined}
-                className={`px-2 py-1 text-[11px] font-semibold uppercase ${
-                  code === locale ? 'text-ink underline' : 'text-muted hover:text-ink'
-                }`}
-              >
-                {code === 'el' ? 'ΕΛ' : code.toUpperCase()}
-              </Link>
-            ))}
-          </div>
+          {/* Language: on every screen size, left of the menu button on phones. */}
+          <Suspense fallback={<span className="w-[4.25rem]" />}>
+            <LanguageMenu locale={locale} label={t('nav.language')} />
+          </Suspense>
+
+          <Link
+            href={`${base}/track`}
+            aria-label={t('track.title')}
+            title={t('track.title')}
+            className="hidden h-10 w-10 place-items-center hover:text-ink-soft sm:grid"
+          >
+            <TrackIcon />
+          </Link>
 
           <Link
             href={signedIn ? `${base}/account` : `${base}/sign-in`}
             aria-label={signedIn ? t('nav.account') : t('auth.signIn')}
             title={signedIn ? t('nav.account') : t('auth.signIn')}
-            className="relative grid h-10 w-10 place-items-center hover:text-ink-soft"
+            className="relative hidden h-10 w-10 place-items-center hover:text-ink-soft sm:grid"
           >
             <UserIcon />
             {signedIn && <span aria-hidden className="absolute bottom-2 right-2 h-1.5 w-1.5 rounded-full bg-ink" />}
           </Link>
 
-          <HeaderBag locale={locale} initialCount={cartCount} />
+          <HeaderBag locale={locale} initialCount={cartCount} className="hidden sm:grid" />
 
           <MobileNav locale={locale} categories={categories} />
         </div>
@@ -127,8 +128,7 @@ export function Footer({ locale }: { locale: Locale }) {
     {
       title: t('footer.help'),
       links: [
-        /* Order tracking and terms join this list when those pages exist —
-           a footer link to a 404 is worse than no link. */
+        [t('track.title'), `${base}/track`],
         [t('footer.contact'), `${base}/contact`],
         [t('footer.delivery'), `${base}/contact#delivery`],
         [t('footer.returns'), `${base}/contact#returns`],
@@ -149,16 +149,22 @@ export function Footer({ locale }: { locale: Locale }) {
         <div className="md:col-span-2">
           <p className="text-lg font-semibold tracking-[0.18em]">{BRAND.name}</p>
           <p className="mt-3 max-w-sm text-sm text-muted">{BRAND.contact.addressLines.join(', ')}</p>
-          <p className="mt-2 text-sm text-muted">
-            {BRAND.contact.email} · {BRAND.contact.phone}
+          <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+            <a href={`mailto:${BRAND.contact.email}`} className="text-muted hover:text-ink">
+              {BRAND.contact.email}
+            </a>
+            <a href={`tel:${BRAND.contact.phone.replace(/\s+/g, '')}`} className="text-muted hover:text-ink">
+              {BRAND.contact.phone}
+            </a>
           </p>
-          <div className="mt-4 flex gap-2">
+          <SocialIcons className="mt-5" />
+          <div className="mt-5 flex flex-wrap gap-2">
             {LOCALES.map((code) => (
               <Link
                 key={code}
                 href={`/${code}`}
                 hrefLang={code}
-                className="border border-line px-2.5 py-1 text-[11px] hover:border-ink"
+                className="rounded-full border border-line bg-paper px-3 py-1 text-[11px] hover:border-ink"
               >
                 {LOCALE_LABELS[code]}
               </Link>
@@ -187,9 +193,14 @@ export function Footer({ locale }: { locale: Locale }) {
           <p>
             © {new Date().getFullYear()} {BRAND.legal.companyName}. {t('footer.rights')}
           </p>
-          <p className="ml-auto">
-            {t('footer.vat')} {BRAND.legal.vatNumber} · Reg. {BRAND.legal.registrationNumber}
-          </p>
+          {(BRAND.legal.vatNumber || BRAND.legal.registrationNumber) && (
+            <p>
+              {[BRAND.legal.vatNumber && `${t('footer.vat')} ${BRAND.legal.vatNumber}`, BRAND.legal.registrationNumber && `Reg. ${BRAND.legal.registrationNumber}`]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
+          <Credit label={t('footer.credit')} className="sm:ml-auto" />
         </div>
       </div>
     </footer>

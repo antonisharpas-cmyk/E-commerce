@@ -9,6 +9,8 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { GarmentKind } from './garment-art'
+import { SHOES, SHOE_TILES } from './shoes'
+import { MORE } from './catalogue-more'
 
 /** A real photograph in any of these formats beats the drawn artwork. */
 export const PHOTO_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif']
@@ -49,6 +51,8 @@ export const CATALOGUE_ART: ArtItem[] = [
   { slug: 'womens-cropped-hoodie', kind: 'cropped-hoodie', colors: ['#d6cfc4', '#b3aa9c'] },
   { slug: 'womens-quilted-liner-jacket', kind: 'quilted-jacket', colors: ['#6b6256', '#474137'] },
   { slug: 'canvas-tote-bag', kind: 'tote', colors: ['#cfc6b4', '#a89d87'] },
+  ...SHOES.map((s) => ({ slug: s.slug, kind: s.kind, colors: s.tone })),
+  ...MORE.map((s) => ({ slug: s.slug, kind: s.kind, colors: s.tone })),
 ]
 
 /** The tiles on the homepage: one representative garment per category. */
@@ -71,6 +75,7 @@ export const CATEGORY_TILES: { key: string; kind: GarmentKind; colors: [string, 
   { key: 'women-shorts', kind: 'shorts', colors: ['#c0b39c', '#968a74'] },
   { key: 'women-dresses', kind: 'dress', colors: ['#8d94a6', '#5d6476'] },
   { key: 'women-accessories', kind: 'tote', colors: ['#ccc2b0', '#a59a84'] },
+  ...SHOE_TILES,
 ]
 
 /**
@@ -115,4 +120,15 @@ export function heroVideoUrl(which: 'hero' | 'hero-mobile'): string | null {
     if (existsSync(join(heroDir(), `${which}${ext}`))) return `/hero/${which}${ext}`
   }
   return null
+}
+
+/** True while a product is still shown as drawn artwork — no photograph of
+ *  it has been dropped into public/products yet. */
+export function isDrawn(slug: string): boolean {
+  return firstPhoto(artDir(), '/products', slug) === null
+}
+
+/** The drawn artwork for one colour of a product (served by src/app/art). */
+export function colourArtUrl(slug: string, hex: string, back = false): string {
+  return `/art/${slug}/${hex.replace('#', '').toLowerCase()}-${back ? 'back' : 'front'}.svg`
 }

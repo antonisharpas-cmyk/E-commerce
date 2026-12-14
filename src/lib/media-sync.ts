@@ -10,12 +10,14 @@
  * A URL the shop owner has set to anything else is left exactly as it is.
  * ========================================================================== */
 
-import { and, eq, isNotNull } from 'drizzle-orm'
+import { and, asc, eq, isNotNull, like } from 'drizzle-orm'
 import type { Db } from '@/db'
-import { categories, heroBanners, productImages, products } from '@/db/schema'
+import { categories, heroBanners, productImages, productVariants, products } from '@/db/schema'
 import {
   CATALOGUE_ART,
   artUrl,
+  colourArtUrl,
+  isDrawn,
   categoryArtUrl,
   heroArtUrl,
   heroVideoUrl,
@@ -47,6 +49,8 @@ export async function syncMedia(db: Db): Promise<number> {
       }
     }
   }
+
+  changed += await syncColourways(db)
 
   /* --- category tiles --- */
   const all = await db
@@ -82,6 +86,93 @@ export async function syncMedia(db: Db): Promise<number> {
     if (Object.keys(next).length) {
       await db.update(heroBanners).set(next).where(eq(heroBanners.id, b.id))
       changed += Object.keys(next).length
+    }
+  }
+
+  return changed
+}
+
+/* ----------------------------------------------------------- colourways --
+ * A drawn product gets a front and a back for every colour it comes in, each
+ * linked to that colour, so picking "Rust" on the product page shows a rust
+ * hoodie. Only rows under /art/<slug>/ are ours to add or remove: a photo the
+ * owner has linked to a colour is never touched. Once a photograph of the
+ * product arrives the drawings step aside (they would not match it).
+ */
+async function syncColourways(db: Db): Promise<number> {
+  let changed = 0
+
+  for (const { slug } of CATALOGUE_ART) {
+    const [product] = await db
+      .select({ id: products.id, name: products.name })
+      .from(products)
+      .where(eq(products.slug, slug))
+    if (!product) continue
+
+    const ours = await db
+      .select({ id: productImages.id, url: productImages.url, variantId: productImages.variantId })
+      .from(productImages)
+      .where(and(eq(productImages.productId, product.id), like(productImages.url, `/art/${slug}/%`)))
+
+    if (!isDrawn(slug)) {
+      for (const row of ours) {
+        await db.delete(productImages).where(eq(productImages.id, row.id))
+        changed++
+      }
+      continue
+    }
+
+    /* One representative variant per colour, in the admin's order. */
+    const variants = await db
+      .select({ id: productVariants.id, hex: productVariants.colorHex, name: productVariants.colorName })
+      .from(productVariants)
+      .where(eq(productVariants.productId, product.id))
+      .orderBy(asc(productVariants.position))
+    const colours: { id: string; hex: string; name: Record<string, string> | null }[] = []
+    for (const v of variants) {
+      if (v.hex && /^#[0-9a-fA-F]{6}$/.test(v.hex) && !colours.some((c) => c.hex.toLowerCase() === v.hex!.toLowerCase())) {
+        colours.push({ id: v.id, hex: v.hex, name: v.name })
+      }
+    }
+
+    const wanted = new Set<string>()
+    for (const [i, colour] of colours.entries()) {
+      for (const back of [false, true]) {
+        const url = colourArtUrl(slug, colour.hex, back)
+        wanted.add(url)
+        const existing = ours.find((r) => r.url === url)
+        if (existing) {
+          if (existing.variantId !== colour.id) {
+            await db.update(productImages).set({ variantId: colour.id }).where(eq(productImages.id, existing.id))
+            changed++
+          }
+          continue
+        }
+        const alt: Record<string, string> = {}
+        for (const [locale, name] of Object.entries(product.name ?? {})) {
+          const colourName = colour.name?.[locale] ?? colour.name?.en
+          alt[locale] = colourName ? `${name} — ${colourName}` : name
+        }
+        await db.insert(productImages).values({
+          productId: product.id,
+          variantId: colour.id,
+          url,
+          alt,
+          width: 900,
+          height: 1200,
+          /* After the product's own photos, front before back, colour by colour. */
+          position: 100 + i * 2 + (back ? 1 : 0),
+        })
+        changed++
+      }
+    }
+
+    /* A colour that no longer exists takes its drawings with it. */
+    for (const row of ours) {
+      if (!wanted.has(row.url)) {
+        await db.delete(productImages).where(eq(productImages.id, row.id))
+        changed++
+      }
     }
   }
 

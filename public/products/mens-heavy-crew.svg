@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img">
+
+  <defs>
+    <linearGradient id="bg-g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#f5f4f2"/>
+      <stop offset="0.55" stop-color="#e9e6e1"/>
+      <stop offset="1" stop-color="#d2cfcb"/>
+    </linearGradient>
+    <radialGradient id="spot-g" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floor-g" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg-g)"/>
+  <rect width="900" height="1200" fill="url(#spot-g)"/>
+  <defs>
+    <linearGradient id="cloth-g" x1="0.15" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#484848"/>
+      <stop offset="0.45" stop-color="#151515"/>
+      <stop offset="1" stop-color="#121212"/>
+    </linearGradient>
+    <linearGradient id="fold-g" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
+    </linearGradient></defs>
+  
+  <ellipse cx="450" cy="970" rx="300" ry="34" fill="url(#floor-g)"/>
+
+  <!-- sleeves, drawn first so the body overlaps them -->
+  <path d="M255 330 C170 380 140 520 128 740 L232 760 C250 600 268 470 300 400 Z"
+        fill="url(#cloth-g)"/>
+  <path d="M645 330 C730 380 760 520 772 740 L668 760 C650 600 632 470 600 400 Z"
+        fill="url(#cloth-g)"/>
+
+  <!-- body: dropped shoulders, boxy -->
+  <path d="M300 300 C380 268 520 268 600 300
+           L648 330 C672 470 676 640 672 940
+           L228 940 C224 640 228 470 252 330 Z"
+        fill="url(#cloth-g)"/>
+
+  <!-- the shaded right-hand side -->
+  <path d="M470 290 C560 285 620 300 648 330 C672 470 676 640 672 940
+           L470 940 Z" fill="url(#fold-g)"/>
+
+  <!-- hood -->
+  <path d="M330 300 C355 195 545 195 570 300 C520 340 380 340 330 300 Z"
+              fill="#121212"/>
+         <path d="M344 296 C372 214 528 214 556 296 C508 330 392 330 344 296 Z"
+              fill="#0f0f0f"/>
+         <circle cx="416" cy="322" r="7" fill="#737373" opacity="0.8"/>
+         <circle cx="484" cy="322" r="7" fill="#737373" opacity="0.8"/>
+         <path d="M416 328 C412 400 408 440 404 470" stroke="#737373" stroke-width="7"
+               fill="none" stroke-linecap="round"/>
+         <path d="M484 328 C490 400 496 448 500 482" stroke="#737373" stroke-width="7"
+               fill="none" stroke-linecap="round"/>
+
+  <!-- pocket -->
+  <path d="M300 690 L600 690" fill="none" stroke="#5b5b5b" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+         <path d="M300 690 C296 790 300 830 316 850 L584 850 C600 830 604 790 600 690" fill="none" stroke="#5b5b5b" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+
+  <!-- cuffs and hem -->
+  <path d="M128 740 L232 760 L228 816 L124 794 Z" fill="#121212"/>
+  <path d="M772 740 L668 760 L672 816 L776 794 Z" fill="#121212"/>
+  <rect x="228" y="884" width="444" height="56" fill="#121212"/>
+  <path d="M239.0 884 L236.8 940 M250.0 884 L247.8 940 M261.0 884 L258.8 940 M272.0 884 L269.8 940 M283.0 884 L280.8 940 M294.0 884 L291.8 940 M305.0 884 L302.8 940 M316.0 884 L313.8 940 M327.0 884 L324.8 940 M338.0 884 L335.8 940 M349.0 884 L346.8 940 M360.0 884 L357.8 940 M371.0 884 L368.8 940 M382.0 884 L379.8 940 M393.0 884 L390.8 940 M404.0 884 L401.8 940 M415.0 884 L412.8 940 M426.0 884 L423.8 940 M437.0 884 L434.8 940 M448.0 884 L445.8 940 M459.0 884 L456.8 940 M470.0 884 L467.8 940 M481.0 884 L478.8 940 M492.0 884 L489.8 940 M503.0 884 L500.8 940 M514.0 884 L511.8 940 M525.0 884 L522.8 940 M536.0 884 L533.8 940 M547.0 884 L544.8 940 M558.0 884 L555.8 940 M569.0 884 L566.8 940 M580.0 884 L577.8 940 M591.0 884 L588.8 940 M602.0 884 L599.8 940 M613.0 884 L610.8 940 M624.0 884 L621.8 940 M635.0 884 L632.8 940 M646.0 884 L643.8 940 M657.0 884 L654.8 940 M668.0 884 L665.8 940" stroke="#5b5b5b" stroke-width="1.6" opacity="0.5" fill="none"/>
+  <path d="M252 330 C240 420 232 560 228 884" fill="none" stroke="#5b5b5b" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+  <path d="M648 330 C660 420 668 560 672 884" fill="none" stroke="#5b5b5b" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+</svg>

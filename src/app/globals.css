@@ -28,6 +28,13 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /* A grid or flex child may shrink below its content's width. Without
+     this, one long word, price or form row in a column pushes the whole
+     page wider than a phone screen and the right edge is cut off. */
+  .grid > * {
+    min-width: 0;
+  }
+
   body {
     background: var(--color-paper);
     color: var(--color-ink);
@@ -123,6 +130,16 @@
   }
 }
 
+/* A product photo arriving — a new colour picked, or a card moving on. */
+@keyframes photo-in {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes marquee-scroll {
   from {
     transform: translate3d(0, 0, 0);
@@ -154,5 +171,28 @@
   .hero-rise {
     opacity: 1;
     animation: none !important;
+  }
+}
+
+/* Full-screen pages (/link) mark themselves with data-bare; the shop's
+   header, footer, bottom bar and chat button step aside. */
+body:has([data-bare]) .chrome {
+  display: none !important;
+}
+
+/* Modern controls everywhere: soft corners on every button and field, unless
+   a component asks for something else (rounded-full, rounded-none …). */
+@layer base {
+  button,
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    border-radius: 0.75rem;
+  }
+  input[type='checkbox'] {
+    border-radius: 0.3rem;
+  }
+  :focus-visible {
+    outline-offset: 3px;
   }
 }

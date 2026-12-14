@@ -32,7 +32,7 @@ export default async function ConfirmPage({ params, searchParams }: Props) {
           <Link href={ok ? `/${locale}/new` : `/${locale}/newsletter`} className="bg-ink px-7 py-3.5 label text-paper hover:opacity-90">
             {ok ? t('home.shopNewArrivals') : t('news.submit')}
           </Link>
-          <Link href={`/${locale}`} className="border border-line px-7 py-3.5 label hover:border-ink">
+          <Link href={`/${locale}`} className="rounded-xl border border-line px-7 py-3.5 label hover:border-ink">
             {t('news.backToShop')}
           </Link>
         </div>

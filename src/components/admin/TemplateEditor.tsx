@@ -247,7 +247,7 @@ export function TemplateEditor({
           {def.note && <p className="mt-2 text-sm text-muted">{def.note}</p>}
         </div>
 
-        <section className="border border-line bg-paper p-5">
+        <section className="rounded-2xl border border-line bg-paper p-5">
           {def.required ? (
             <p className="text-sm">
               <strong className="font-medium">Always on.</strong>{' '}
@@ -302,7 +302,7 @@ export function TemplateEditor({
           )}
         </section>
 
-        <section className="border border-line bg-paper p-5">
+        <section className="rounded-2xl border border-line bg-paper p-5">
           {langs.length > 1 && (
             <div role="tablist" aria-label="Language" className="mb-4 flex gap-1">
               {langs.map(([code, label]) => (
@@ -437,7 +437,7 @@ export function TemplateEditor({
       {/* --------------------------------------------------------- preview */}
       <div className="xl:sticky xl:top-6 xl:self-start">
         <p className="label mb-2 text-muted">Preview · sample values</p>
-        <div className="border border-line bg-paper">
+        <div className="rounded-2xl border border-line bg-paper">
           <p className="border-b border-line px-4 py-3 text-sm">
             <span className="text-muted">Subject: </span>
             <span className="font-medium">{preview?.subject ?? '…'}</span>

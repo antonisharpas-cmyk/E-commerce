@@ -164,7 +164,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   {hero.secondaryCtaLabel && hero.secondaryCtaHref && (
                     <Link
                       href={`${base}${hero.secondaryCtaHref}`}
-                      className="inline-flex items-center border border-paper px-7 py-4 label text-paper transition hover:bg-paper hover:text-ink"
+                      className="rounded-xl inline-flex items-center border border-paper px-7 py-4 label text-paper transition hover:bg-paper hover:text-ink"
                     >
                       {tr(hero.secondaryCtaLabel, locale)}
                     </Link>
@@ -218,7 +218,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                       <Link
                         key={child.id}
                         href={`${base}/${root.slug}/${child.slug}`}
-                        className="group relative flex aspect-4/5 flex-col justify-end overflow-hidden border border-line bg-paper-2 p-4 transition-colors hover:border-ink"
+                        className="rounded-xl group relative flex aspect-4/5 flex-col justify-end overflow-hidden border border-line bg-paper-2 p-4 transition-colors hover:border-ink"
                       >
                         {child.imageUrl && (
                           <>

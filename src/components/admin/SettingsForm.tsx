@@ -27,6 +27,8 @@ export type SettingsForm = {
   order_number_prefix: string
   support_email: string
   support_idle_minutes: number
+  tracking_url_template: string
+  require_email_code: boolean
 }
 
 function Row({
@@ -63,6 +65,8 @@ export function SettingsForm({ initial }: { initial: SettingsForm }) {
     prefix: initial.order_number_prefix,
     supportEmail: initial.support_email,
     idleMinutes: String(initial.support_idle_minutes),
+    trackingTemplate: initial.tracking_url_template,
+    requireCode: initial.require_email_code,
   })
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -110,6 +114,9 @@ export function SettingsForm({ initial }: { initial: SettingsForm }) {
     const supportEmail = form.supportEmail.trim().toLowerCase()
     if (supportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportEmail))
       return setError('The customer-service email does not look like an email address.')
+    const trackingTemplate = form.trackingTemplate.trim()
+    if (trackingTemplate && !/^https:\/\/\S+$/.test(trackingTemplate))
+      return setError('The parcel tracking link must start with https://')
 
     setStatus('saving')
     try {
@@ -128,6 +135,8 @@ export function SettingsForm({ initial }: { initial: SettingsForm }) {
           order_number_prefix: form.prefix,
           support_email: supportEmail,
           support_idle_minutes: idle,
+          tracking_url_template: trackingTemplate,
+          require_email_code: form.requireCode,
         }),
       })
       const data = (await res.json()) as { ok?: boolean; message?: string }
@@ -145,9 +154,9 @@ export function SettingsForm({ initial }: { initial: SettingsForm }) {
   }
 
   return (
-    <form onSubmit={save} className="max-w-3xl border border-line bg-paper px-6">
+    <form onSubmit={save} className="mx-auto max-w-3xl rounded-2xl border border-line bg-paper px-6">
       {error && (
-        <p role="alert" className="mt-5 border border-sale/40 bg-sale/5 px-4 py-3 text-sm text-sale">
+        <p role="alert" className="rounded-2xl mt-5 border border-sale/40 bg-sale/5 px-4 py-3 text-sm text-sale">
           {error}
         </p>
       )}
@@ -242,11 +251,38 @@ export function SettingsForm({ initial }: { initial: SettingsForm }) {
         {numberField('idleMinutes')}
       </Row>
 
+      <Row
+        label="BOX NOW parcel tracking link"
+        hint="Put {number} where the parcel number goes, e.g. https://…/track?parcel={number}. It is added to the “on its way” email and the order page. Leave empty to show only the number."
+      >
+        <input
+          value={form.trackingTemplate}
+          onChange={(e) => set('trackingTemplate', e.target.value)}
+          placeholder="https://…{number}"
+          className="w-full border border-line px-3.5 py-2.5 text-right outline-none focus:border-ink"
+        />
+      </Row>
+
+      <Row
+        label="New accounts confirm their email with a code"
+        hint="A 6-digit code is emailed when someone creates an account. Switch off only while the site cannot send email: accounts are then created straight away, without a code."
+      >
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={form.requireCode}
+            onChange={(e) => set('requireCode', e.target.checked)}
+            className="h-4 w-4 accent-[var(--color-ink)]"
+          />
+          <span>{form.requireCode ? 'On' : 'Off'}</span>
+        </label>
+      </Row>
+
       <div className="flex items-center gap-4 py-6">
         <button
           type="submit"
           disabled={status === 'saving'}
-          className="border border-ink bg-ink px-6 py-3 label text-paper hover:opacity-90 disabled:opacity-40"
+          className="rounded-xl border border-ink bg-ink px-6 py-3 label text-paper hover:opacity-90 disabled:opacity-40"
         >
           {status === 'saving' ? 'Saving…' : 'Save settings'}
         </button>

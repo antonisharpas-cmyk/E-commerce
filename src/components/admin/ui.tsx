@@ -36,7 +36,7 @@ export function Stat({
 }) {
   const body = (
     <div
-      className={`border bg-paper p-5 transition-colors ${
+      className={`rounded-2xl border bg-paper p-5 transition-colors ${
         tone === 'bad'
           ? 'border-sale/50'
           : tone === 'warn'
@@ -59,7 +59,7 @@ export function Stat({
 
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto border border-line bg-paper">
+    <div className="overflow-x-auto rounded-2xl border border-line bg-paper">
       <table className="w-full min-w-[46rem] text-sm">
         <thead>
           <tr className="border-b border-line">
@@ -88,7 +88,7 @@ export function Pill({ tone, children }: { tone: 'ok' | 'warn' | 'bad' | 'off'; 
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <div className="border border-dashed border-line bg-paper px-6 py-16 text-center text-sm text-muted">
+    <div className="rounded-2xl border border-dashed border-line bg-paper px-6 py-16 text-center text-sm text-muted">
       {children}
     </div>
   )
@@ -100,17 +100,17 @@ export function Empty({ children }: { children: ReactNode }) {
  *  <form> submit all look the same without three wrappers. */
 export const btn = {
   primary:
-    'inline-flex items-center justify-center gap-2 border border-ink bg-ink px-4 py-2.5 label text-paper transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex items-center justify-center gap-2 rounded-xl border border-ink bg-ink px-4 py-2.5 label text-paper shadow-[0_4px_12px_-4px_rgba(17,17,17,0.4)] transition-all hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none',
   secondary:
-    'inline-flex items-center justify-center gap-2 border border-line bg-paper px-4 py-2.5 label text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5 label text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40',
   quiet:
     'inline-flex items-center gap-1.5 label text-muted underline-offset-4 transition-colors hover:text-ink hover:underline',
   danger:
-    'inline-flex items-center justify-center gap-2 border border-sale bg-sale px-4 py-2.5 label text-paper transition-opacity hover:opacity-90 disabled:opacity-40',
+    'inline-flex items-center justify-center gap-2 rounded-xl border border-sale bg-sale px-4 py-2.5 label text-paper transition-opacity hover:opacity-90 disabled:opacity-40',
 }
 
 export const input =
-  'w-full border border-line bg-paper px-3.5 py-2.5 text-sm outline-none transition-colors placeholder:text-muted focus:border-ink'
+  'w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm outline-none transition-colors placeholder:text-muted focus:border-ink focus:ring-4 focus:ring-ink/5'
 
 /* ------------------------------------------------------------- status -- */
 

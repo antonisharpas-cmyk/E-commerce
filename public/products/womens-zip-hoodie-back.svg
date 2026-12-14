@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200" role="img">
+
+  <defs>
+    <linearGradient id="bg-g" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#f5f4f2"/>
+      <stop offset="0.55" stop-color="#e9e6e1"/>
+      <stop offset="1" stop-color="#d2cfcb"/>
+    </linearGradient>
+    <radialGradient id="spot-g" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floor-g" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#000000" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg-g)"/>
+  <rect width="900" height="1200" fill="url(#spot-g)"/>
+  <defs>
+    <linearGradient id="cloth-g" x1="0.15" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#484848"/>
+      <stop offset="0.45" stop-color="#151515"/>
+      <stop offset="1" stop-color="#121212"/>
+    </linearGradient>
+    <linearGradient id="fold-g" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
+    </linearGradient></defs>
+  
+  <ellipse cx="450" cy="790" rx="300" ry="34" fill="url(#floor-g)"/>
+
+  <!-- sleeves, drawn first so the body overlaps them -->
+  <path d="M255 330 C170 380 140 520 128 670 L232 690 C250 600 268 470 300 400 Z"
+        fill="url(#cloth-g)"/>
+  <path d="M645 330 C730 380 760 520 772 670 L668 690 C650 600 632 470 600 400 Z"
+        fill="url(#cloth-g)"/>
+
+  <!-- body: dropped shoulders, boxy -->
+  <path d="M300 300 C380 268 520 268 600 300
+           L648 330 C672 470 676 640 672 760
+           L228 760 C224 640 228 470 252 330 Z"
+        fill="url(#cloth-g)"/>
+
+  <!-- the shaded right-hand side -->
+  <path d="M470 290 C560 285 620 300 648 330 C672 470 676 640 672 760
+           L470 760 Z" fill="url(#fold-g)"/>
+
+  <!-- hood -->
+  <path d="M330 300 C355 180 545 180 570 300 C520 250 380 250 330 300 Z"
+              fill="url(#cloth-g)"/>
+         <path d="M348 286 C380 226 520 226 552 286" fill="none" stroke="#5b5b5b" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+
+  <!-- pocket -->
+  
+
+  <!-- cuffs and hem -->
+  <path d="M128 670 L232 690 L228 746 L124 724 Z" fill="#121212"/>
+  <path d="M772 670 L668 690 L672 746 L776 724 Z" fill="#121212"/>
+  <rect x="228" y="704" width="444" height="56" fill="#121212"/>
+  <path d="M239.0 704 L236.8 760 M250.0 704 L247.8 760 M261.0 704 L258.8 760 M272.0 704 L269.8 760 M283.0 704 L280.8 760 M294.0 704 L291.8 760 M305.0 704 L302.8 760 M316.0 704 L313.8 760 M327.0 704 L324.8 760 M338.0 704 L335.8 760 M349.0 704 L346.8 760 M360.0 704 L357.8 760 M371.0 704 L368.8 760 M382.0 704 L379.8 760 M393.0 704 L390.8 760 M404.0 704 L401.8 760 M415.0 704 L412.8 760 M426.0 704 L423.8 760 M437.0 704 L434.8 760 M448.0 704 L445.8 760 M459.0 704 L456.8 760 M470.0 704 L467.8 760 M481.0 704 L478.8 760 M492.0 704 L489.8 760 M503.0 704 L500.8 760 M514.0 704 L511.8 760 M525.0 704 L522.8 760 M536.0 704 L533.8 760 M547.0 704 L544.8 760 M558.0 704 L555.8 760 M569.0 704 L566.8 760 M580.0 704 L577.8 760 M591.0 704 L588.8 760 M602.0 704 L599.8 760 M613.0 704 L610.8 760 M624.0 704 L621.8 760 M635.0 704 L632.8 760 M646.0 704 L643.8 760 M657.0 704 L654.8 760 M668.0 704 L665.8 760" stroke="#5b5b5b" stroke-width="1.6" opacity="0.5" fill="none"/>
+  <path d="M252 330 C240 420 232 560 228 704" fill="none" stroke="#5b5b5b" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+  <path d="M648 330 C660 420 668 560 672 704" fill="none" stroke="#5b5b5b" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" opacity="0.75"/>
+</svg>

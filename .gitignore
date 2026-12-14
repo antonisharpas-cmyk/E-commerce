@@ -47,3 +47,9 @@ next-env.d.ts
 
 # embedded local database (npm run db:local)
 .localdb/
+
+# development email outbox (EMAIL_PROVIDER=log)
+/outbox/
+
+# test database (vitest)
+.localdb-test/

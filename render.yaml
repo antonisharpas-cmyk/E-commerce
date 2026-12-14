@@ -1,0 +1,48 @@
+# Render Blueprint — the shop as ONE web service with a persistent disk.
+#
+# Everything the shop stores (products, stock, orders, customers, settings,
+# email history) lives in the embedded PostgreSQL on the disk, in
+# /var/data/atelier-db. It survives every deploy and restart.
+#
+# First deploy: set SEED_ADMIN_PASSWORD (the admin's first password) and
+# JWT_SECRET in Render → Environment; the catalogue and the admin account
+# (admin@example.com) are created on the first start. Later deploys only add
+# what is missing — nothing is ever wiped.
+#
+# A persistent disk needs a paid instance type (not "Free"), and a service
+# with a disk runs as a single copy.
+services:
+  - type: web
+    name: atelier
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /en
+    disk:
+      name: atelier-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: EMBEDDED_DB_DIR
+        value: /var/data/atelier-db
+      - key: NODE_VERSION
+        value: "22"
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PUBLIC_SITE_URL
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: resend
+      - key: EMAIL_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false

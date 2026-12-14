@@ -140,7 +140,7 @@ export function HomepageEditor({
       <SaveBar status={status} />
 
       {/* ------------------------------------------------ section order --- */}
-      <section className="border border-line bg-paper">
+      <section className="rounded-2xl border border-line bg-paper">
         <div className="border-b border-line px-5 py-4">
           <h2 className="font-semibold">Order of the page</h2>
           <p className="mt-0.5 text-sm text-muted">
@@ -216,7 +216,7 @@ export function HomepageEditor({
           warnings.push('Moving fast needs at least 3 products before it appears.')
 
         return (
-          <section key={key} className="border border-line bg-paper">
+          <section key={key} className="rounded-2xl border border-line bg-paper">
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line px-5 py-4">
               <div>
                 <h2 className="font-semibold">{TITLES[key]}</h2>
@@ -362,7 +362,7 @@ function categoryThumb(c: PickerCategory | undefined): ThumbData {
 function Thumb({ title, sub, image }: ThumbData) {
   return (
     <div>
-      <div className="aspect-3/4 overflow-hidden border border-line bg-paper-2">
+      <div className="rounded-2xl aspect-3/4 overflow-hidden border border-line bg-paper-2">
         {image && (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img src={image} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -390,7 +390,7 @@ function Card({
   onRemove: () => void
 }) {
   return (
-    <div className={`group h-full border bg-paper p-2 ${dragging ? 'border-ink' : 'border-line'}`}>
+    <div className={`rounded-2xl group h-full border bg-paper p-2 ${dragging ? 'border-ink' : 'border-line'}`}>
       <div className="relative aspect-3/4 overflow-hidden bg-paper-2">
         {image && (
           /* eslint-disable-next-line @next/next/no-img-element */
@@ -558,7 +558,7 @@ function Segmented<V extends string>({
   onChange: (v: V) => void
 }) {
   return (
-    <div role="radiogroup" className="inline-flex border border-line p-0.5">
+    <div role="radiogroup" className="rounded-2xl inline-flex border border-line p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -583,7 +583,7 @@ function SaveBar({ status }: { status: Status }) {
   return (
     <div
       aria-live="polite"
-      className={`pointer-events-none fixed right-5 bottom-5 z-[90] max-w-sm border px-4 py-3 text-sm shadow-lg transition-opacity duration-300 ${
+      className={`rounded-2xl pointer-events-none fixed right-5 bottom-5 z-[90] max-w-sm border px-4 py-3 text-sm shadow-lg transition-opacity duration-300 ${
         status.state === 'idle' ? 'opacity-0' : 'opacity-100'
       } ${status.state === 'error' ? 'border-sale/40 bg-paper text-sale' : 'border-line bg-paper text-ink'}`}
     >

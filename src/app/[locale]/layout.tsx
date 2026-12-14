@@ -19,8 +19,15 @@ import { SupportWidget } from '@/components/SupportWidget'
 /* "ATELIER" is the wordmark; in a sentence it reads "Atelier". */
 const serviceBrand = BRAND.name.charAt(0) + BRAND.name.slice(1).toLowerCase()
 import '../globals.css'
+import { MobileBar } from '@/components/HeaderIcons'
 
-/* Pre-render the three locale shells at build time. */
+/* Every shop page reads the database (menu, bag, prices) at request time.
+   Nothing is pre-rendered from the database during `next build`, so the
+   build works without one — on Render the database lives on the persistent
+   disk, which is only mounted when the site runs, not while it builds. */
+export const dynamic = 'force-dynamic'
+
+/* The three locale shells. */
 export function generateStaticParams() {
   return LOCALES.map((locale) => ({ locale }))
 }
@@ -100,23 +107,29 @@ export default async function LocaleLayout({
           Skip to content
         </a>
 
-        <Header
-          locale={locale}
-          categories={categories}
-          cartCount={cartCount}
-          signedIn={Boolean(user)}
-        />
+        {/* "chrome": the shop's frame, hidden on full-screen pages like /link. */}
+        <div className="chrome contents">
+          <Header
+            locale={locale}
+            categories={categories}
+            cartCount={cartCount}
+            signedIn={Boolean(user)}
+          />
+        </div>
 
         <main id="main" className="flex-1">
           {children}
         </main>
 
-        <Footer locale={locale} />
-        {/* Room below the footer on a phone, so the Customer Service button
-            never sits on top of the last thing on the page. */}
-        <div aria-hidden className="h-20 sm:hidden" />
+        <div className="chrome contents">
+          <Footer locale={locale} />
+          {/* Room below the footer on a phone for the bottom bar and the
+              Customer Service button above it. */}
+          <div aria-hidden className="h-36 sm:hidden" />
+          <MobileBar locale={locale} initialCount={cartCount} signedIn={Boolean(user)} />
 
-        <SupportWidget locale={locale} brand={serviceBrand} />
+          <SupportWidget locale={locale} brand={serviceBrand} />
+        </div>
       </body>
     </html>
   )

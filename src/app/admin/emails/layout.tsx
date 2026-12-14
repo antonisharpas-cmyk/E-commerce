@@ -12,7 +12,7 @@ export default function EmailsLayout({ children }: { children: React.ReactNode }
           Automated emails, mailings to subscribers, and a record of everything sent.
         </p>
         {!emailEnabled && (
-          <p className="mt-3 border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs text-amber-800">
+          <p className="rounded-2xl mt-3 border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs text-amber-800">
             No email service is configured (EMAIL_API_KEY), so emails are written to the server log and Email activity
             instead of being sent.
           </p>

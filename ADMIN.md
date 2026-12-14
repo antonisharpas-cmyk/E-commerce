@@ -57,6 +57,46 @@ them.
 
 ## 2. The screens
 
+### Lists, sorting and dates (every screen)
+
+Lists show **20 rows a page**, newest first. **Click any column heading with
+↕ to sort by it**; click again to reverse. The sort stays in the address, so
+you can bookmark or share a sorted view. Choosing a date (e.g. *Send later*
+for a mailing) opens the shop's own calendar: pick the day, change month or
+year from the lists at the top, set the hour and minute, press *Done*.
+
+### Customers — `/admin/customers`
+
+All customer accounts (staff accounts are not listed). Open one to see their
+orders, details, addresses and marketing choices. On the right:
+
+- **Change email** — they are signed out, and at their next sign-in a
+  6-digit code goes to the new address; they get in only after entering it.
+- **Send a password-reset code** — to their current email.
+- **Sign out on every device**.
+- **Disable account** — signed out and cannot sign in until you enable it.
+
+Passwords are never shown, to anyone. Every action is in the audit log.
+
+### Orders — `/admin/orders`
+
+Every **paid** order (an unpaid checkout never shows here). *To do* lists the
+ones still needing you; the other tabs filter by step; the search box finds
+an order by number, name, email or phone.
+
+Open an order and use the **Next step** buttons:
+
+1. **Start preparing** — the customer gets "We're preparing your order".
+2. Pickup orders: **Ready to collect** — "Your order is ready to collect".
+   BOX NOW orders: type the **BOX NOW parcel number**, then **Sent with BOX
+   NOW** — "On its way", with the number and the tracking link (Settings →
+   *BOX NOW tracking link*).
+3. **Delivered**.
+
+**Cancel order** refunds the payment through Stripe and returns the items to
+stock (it asks first). There is no BOX NOW API link yet: the parcel is created
+in BOX NOW's own system and its number typed here.
+
 ### Overview — `/admin`
 
 Four blocks:
@@ -321,6 +361,8 @@ Saved here, used by the shop on the next page load. No deploy, no developer.
 | Promotion banner on the homepage | Switches the banner off without deleting any promotion. The discounts keep working. |
 | Customer-service email | Where "New customer support conversation" emails go. Empty = the shop's contact email in `src/config/brand.ts`. |
 | Close a quiet conversation after | Minutes without a message before a chat closes by itself and the customer is emailed a copy. 2–240, default 10. |
+| BOX NOW tracking link | The web address customers use to follow a parcel, with `{number}` where the parcel number goes (https only). Empty = the number is shown without a link. |
+| New accounts confirm their email with a code | On (default): sign-up sends a 6-digit code and no account exists until it is entered. Off: the account is created and signed in at once (the offers tick then asks for a newsletter confirmation by email first). Leave it on unless email sending is down. |
 
 ---
 

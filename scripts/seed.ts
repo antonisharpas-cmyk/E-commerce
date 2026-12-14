@@ -13,6 +13,7 @@
  * ========================================================================== */
 
 import './load-env'
+import { insertMore, insertShoes } from './shoes-db'
 
 import { sql } from 'drizzle-orm'
 import { db, pool } from '../src/db'
@@ -530,6 +531,13 @@ async function main() {
   }
   console.log(`  ${PRODUCTS.length} products, ${variantCount} variants, ${unitCount} units`)
 
+  console.log('→ shoes')
+  const shoes = await insertShoes()
+  console.log(`  ${shoes.products} shoes, ${shoes.variants} sizes`)
+  console.log('→ the rest of the catalogue (five per category)')
+  const more = await insertMore()
+  console.log(`  ${more.products} products, ${more.variants} sizes`)
+
   console.log('→ delivery options')
   await db.insert(deliveryOptions).values([
     {
@@ -549,11 +557,11 @@ async function main() {
     },
     {
       kind: 'SHIPPING',
-      name: { en: 'Home delivery', el: 'Παράδοση στο σπίτι', ru: 'Доставка на дом' },
+      name: { en: 'BOX NOW delivery', el: 'Αποστολή με BOX NOW', ru: 'Доставка BOX NOW' },
       description: {
-        en: 'Anywhere in Cyprus, 2–4 working days.',
-        el: 'Σε όλη την Κύπρο, 2–4 εργάσιμες.',
-        ru: 'По всему Кипру, 2–4 рабочих дня.',
+        en: 'Anywhere in Cyprus, 2–4 working days. BOX NOW texts you when it is ready to collect.',
+        el: 'Σε όλη την Κύπρο, 2–4 εργάσιμες. Η BOX NOW σού στέλνει μήνυμα όταν είναι έτοιμο για παραλαβή.',
+        ru: 'По всему Кипру, 2–4 рабочих дня. BOX NOW пришлёт SMS, когда заказ можно забрать.',
       },
       priceCents: 500,
       minDays: 2,

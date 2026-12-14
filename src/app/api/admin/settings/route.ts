@@ -27,6 +27,8 @@ const bodySchema = z
     /* Empty = the shop's public contact address. */
     support_email: z.union([z.literal(''), z.string().trim().toLowerCase().email().max(255)]),
     support_idle_minutes: z.number().int().min(2).max(240),
+    tracking_url_template: z.union([z.literal(''), z.string().trim().regex(/^https:\/\/\S+$/, 'The tracking link must start with https://').max(300)]).default(''),
+    require_email_code: z.boolean().default(true),
   })
   .refine((v) => v.estimated_delivery_max_days >= v.estimated_delivery_min_days, {
     message: 'The longest delivery estimate cannot be shorter than the quickest.',

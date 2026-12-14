@@ -47,12 +47,13 @@ export default async function ContactPage({ params }: Props) {
 
   return (
     <div className="container-x py-12 md:py-16">
+      <div className="mx-auto w-full max-w-5xl">
       <header className="max-w-2xl">
         <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{t('help.title')}</h1>
         <p className="mt-3 text-ink-soft">{t('help.sub')}</p>
       </header>
 
-      <section aria-labelledby="chat-title" className="mt-10 flex flex-col gap-5 bg-ink p-6 text-paper sm:flex-row sm:items-center sm:justify-between md:p-8">
+      <section aria-labelledby="chat-title" className="mt-10 flex flex-col gap-5 rounded-2xl bg-ink p-6 text-paper sm:flex-row sm:items-center sm:justify-between md:p-8">
         <div className="max-w-xl">
           <h2 id="chat-title" className="text-xl font-semibold tracking-tight">
             {t('support.title', { brand })}
@@ -105,7 +106,7 @@ export default async function ContactPage({ params }: Props) {
         </div>
       </section>
 
-      <section aria-labelledby="faq-title" className="mt-14 max-w-3xl">
+      <section aria-labelledby="faq-title" className="mt-14">
         <h2 id="faq-title" className="text-xl font-semibold tracking-tight">
           {t('help.faqTitle')}
         </h2>
@@ -123,6 +124,7 @@ export default async function ContactPage({ params }: Props) {
           ))}
         </div>
       </section>
+      </div>
     </div>
   )
 }

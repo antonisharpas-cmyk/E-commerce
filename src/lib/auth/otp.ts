@@ -1,37 +1,34 @@
 /* ============================================================================
- * OTP — email verification codes. Spec sections 9 and 33.
+ * OTP — 6-digit email codes, for: signing up, changing an email address, and
+ * a password reset.
  *
- * Requirements being met here:
- *   · a code is required before an account exists (section 9)
- *   · codes expire            (section 33)
- *   · codes have limited attempts (section 33)
- *   · the endpoint is rate-limited (section 33)
- *   · duplicate email / phone is refused (business rules 1, 2)
+ *   · a code lasts 15 minutes and allows 5 wrong tries
+ *   · a new code can be asked for every 30 seconds (and 5 per hour per address)
+ *   · a new code replaces the old one, which stops working
+ *   · the code is stored only as sha256(rowId + code): an admin reading the
+ *     table, or a leaked backup, cannot use it, and one precomputed table of
+ *     the million possible codes does not crack every row
  *
- * Two decisions worth stating:
- *
- * 1. The registration payload is held ON the OTP row, not in a half-created
- *    user record. An unverified signup therefore creates no user at all, so it
- *    cannot occupy the email address or appear in the admin customer list.
- *
- * 2. Codes are stored hashed. A code is a short-lived password; an admin
- *    reading the table, or a database backup leaking, must not hand over the
- *    ability to verify someone else's address.
+ * A sign-up's details (with the password already hashed) wait ON the code's
+ * row. No customer record exists until the code is confirmed, so an
+ * unconfirmed sign-up cannot hold the email address, appear in the admin, or
+ * pick up guest orders. The row's id is the `c` the browser carries between
+ * the steps, always together with a server signature of it.
  * ========================================================================== */
 
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
+import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { otpCodes, users } from '@/db/schema'
 import type { RegisterInput } from '../validation'
 
-export const OTP_TTL_SECONDS = 10 * 60
+export const OTP_TTL_SECONDS = 15 * 60
 export const OTP_MAX_ATTEMPTS = 5
 /** No more than this many codes per address per window, so the endpoint cannot
  *  be used to spam somebody's inbox. */
 export const OTP_MAX_SENDS_PER_HOUR = 5
 /** A new code cannot be requested within this many seconds of the last one. */
-export const OTP_RESEND_COOLDOWN_SECONDS = 60
+export const OTP_RESEND_COOLDOWN_SECONDS = 30
 
 export type OtpPurpose = 'REGISTRATION' | 'PASSWORD_RESET' | 'EMAIL_CHANGE'
 
@@ -54,7 +51,8 @@ export class OtpError extends Error {
   }
 }
 
-const hashCode = (code: string) => createHash('sha256').update(code).digest('hex')
+const hashCode = (rowId: string, code: string) =>
+  createHash('sha256').update(`${rowId}:${code}`).digest('hex')
 
 /** Six digits, uniform, from a CSPRNG. Math.random() is not acceptable for
  *  anything that grants access. */
@@ -133,82 +131,202 @@ async function assertSendAllowed(email: string, purpose: OtpPurpose) {
   }
 }
 
-/**
- * Issue a registration code. Returns the plaintext code so the caller can mail
- * it — it is never returned to the browser and never logged in production.
- *
- * An email that already has an account gets NO code and no error either: the
- * answer to the browser is the same "check your inbox", and the address's
- * owner is emailed "you already have an account — sign in" instead
- * (`existingAccount` tells the caller which email to send). So the form
- * cannot be used to find out who shops here. The same limits, the same
- * password hashing, and an OTP row of the same shape (whose code can never
- * match) keep the two paths indistinguishable from outside, in timing too.
- *
- * A phone number already on another account is still refused openly: the
- * person has to change what they typed, and a phone number alone does not
- * identify an email address.
- */
-export async function issueRegistrationOtp(input: RegisterInput): Promise<{
-  code: string | null
-  expiresAt: Date
-  existingAccount?: { firstName: string; locale: string }
-}> {
-  const [existing] = await db
-    .select({ firstName: users.firstName, locale: users.locale, phone: users.phone })
-    .from(users)
-    .where(sql`lower(${users.email}) = ${input.email.toLowerCase()}`)
-    .limit(1)
-  if (!existing) await assertIdentityAvailable(input.email, input.phone)
-  await assertSendAllowed(input.email, 'REGISTRATION')
+/** What a sign-up parks on its code row until the code is confirmed. */
+export type PendingRegistration = {
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+  passwordHash: string
+  /** Ticked "send me offers". Stays a wish until the email is confirmed. */
+  marketingConsent: boolean
+  address: RegisterInput['address'] | null
+  locale: string
+}
 
-  const code = existing ? null : generateCode()
-  const expiresAt = new Date(Date.now() + OTP_TTL_SECONDS * 1000)
-
-  /* Supersede any outstanding code for this address so only the newest works —
-     otherwise five requested codes are five live chances to brute force. */
+async function supersede(email: string, purpose: OtpPurpose) {
+  /* Only the newest code works — otherwise five requested codes are five
+     live chances to guess. */
   await db
     .update(otpCodes)
     .set({ consumedAt: new Date() })
     .where(
       and(
-        sql`lower(${otpCodes.email}) = ${input.email.toLowerCase()}`,
-        eq(otpCodes.purpose, 'REGISTRATION'),
+        sql`lower(${otpCodes.email}) = ${email.toLowerCase()}`,
+        eq(otpCodes.purpose, purpose),
+        isNull(otpCodes.consumedAt),
+      ),
+    )
+}
+
+/** Retire a row for good: its code stops working and it can no longer be
+ *  used to ask for a new one ("Wrong email? Change it", or a resend). */
+async function retire(id: string) {
+  await db
+    .update(otpCodes)
+    .set({ consumedAt: new Date(), pendingPayload: null })
+    .where(eq(otpCodes.id, id))
+}
+
+/**
+ * Start (or restart) a sign-up: check the email and phone are free, hash the
+ * password, park the details on a new code row and return the code so the
+ * caller can email it. The code is never returned to the browser in
+ * production and never logged.
+ *
+ * `previousId` is the sign-up being replaced ("Wrong email? Change it"): its
+ * code stops working at once, whichever address it was sent to. The caller
+ * has already checked the browser's signature for it.
+ */
+export async function issueRegistrationOtp(
+  input: RegisterInput,
+  opts: { previousId?: string | null } = {},
+): Promise<{ id: string; code: string; expiresAt: Date }> {
+  /* A confirmed account owns the address (and the phone). */
+  await assertIdentityAvailable(input.email, input.phone)
+  await assertSendAllowed(input.email, 'REGISTRATION')
+
+  if (opts.previousId) await retire(opts.previousId)
+  await supersede(input.email, 'REGISTRATION')
+
+  /* The password is hashed before it is parked — a pending sign-up must not
+     hold a plaintext password even briefly. */
+  const { hashPassword } = await import('./password')
+  const passwordHash = await hashPassword(input.password)
+
+  const id = randomUUID()
+  const code = generateCode()
+  const expiresAt = new Date(Date.now() + OTP_TTL_SECONDS * 1000)
+  const pending: PendingRegistration = {
+    firstName: input.firstName,
+    lastName: input.lastName,
+    email: input.email,
+    phone: input.phone,
+    passwordHash,
+    marketingConsent: input.marketingConsent,
+    address: input.address ?? null,
+    locale: input.locale,
+  }
+
+  await db.insert(otpCodes).values({
+    id,
+    email: input.email,
+    purpose: 'REGISTRATION',
+    codeHash: hashCode(id, code),
+    maxAttempts: OTP_MAX_ATTEMPTS,
+    expiresAt,
+    pendingPayload: pending,
+  })
+
+  return { id, code, expiresAt }
+}
+
+/**
+ * "Send a new code" — for a sign-up, an email change or a sign-in that needs
+ * the address confirmed. The new code replaces the old one, the 5 tries start
+ * again, and the 15 minutes start again. Works after the old code expired or
+ * was used up by wrong tries; refused within 30 s of the last code
+ * (COOLDOWN) and for a row that has since been replaced.
+ *
+ * Returns the NEW row's id: the browser swaps its `c` for it.
+ */
+export async function resendOtp(
+  id: string,
+  purpose: OtpPurpose,
+): Promise<{ id: string; code: string; expiresAt: Date; email: string; payload: Record<string, unknown> }> {
+  const [row] = await db
+    .select()
+    .from(otpCodes)
+    .where(and(eq(otpCodes.id, id), eq(otpCodes.purpose, purpose)))
+    .limit(1)
+  const payload = (row?.pendingPayload as Record<string, unknown> | null) ?? null
+  const dayAgo = Date.now() - 24 * 60 * 60 * 1000
+  if (!row || !payload || row.createdAt.getTime() < dayAgo) {
+    throw new OtpError('That code is no longer valid. Start again.', 'NOT_FOUND')
+  }
+
+  /* A newer code for the same address means this one was replaced. */
+  const [newer] = await db
+    .select({ id: otpCodes.id })
+    .from(otpCodes)
+    .where(
+      and(
+        sql`lower(${otpCodes.email}) = ${row.email.toLowerCase()}`,
+        eq(otpCodes.purpose, purpose),
+        gt(otpCodes.createdAt, row.createdAt),
+      ),
+    )
+    .limit(1)
+  if (newer) throw new OtpError('That code is no longer valid. Start again.', 'NOT_FOUND')
+
+  if (purpose === 'REGISTRATION') {
+    const p = payload as PendingRegistration
+    await assertIdentityAvailable(p.email, p.phone)
+  }
+  await assertSendAllowed(row.email, purpose)
+
+  const newId = randomUUID()
+  const code = generateCode()
+  const expiresAt = new Date(Date.now() + OTP_TTL_SECONDS * 1000)
+  await retire(row.id)
+  await supersede(row.email, purpose)
+  await db.insert(otpCodes).values({
+    id: newId,
+    email: row.email,
+    purpose,
+    codeHash: hashCode(newId, code),
+    maxAttempts: OTP_MAX_ATTEMPTS,
+    expiresAt,
+    pendingPayload: payload,
+  })
+  return { id: newId, code, expiresAt, email: row.email, payload }
+}
+
+/**
+ * A code sent to `email` for a signed-in customer: an address change from My
+ * Account (`kind: 'change'`), or confirming an address staff changed, at
+ * sign-in (`kind: 'login'`). The customer's id waits on the row.
+ */
+export async function issueEmailCodeForUser(
+  userId: string,
+  email: string,
+  kind: 'change' | 'login',
+): Promise<{ id: string; code: string; expiresAt: Date }> {
+  if (kind === 'change') {
+    const [clash] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(sql`lower(${users.email}) = ${email.toLowerCase()}`, sql`${users.id} <> ${userId}`))
+      .limit(1)
+    if (clash) throw new OtpError('This email address is already registered.', 'EMAIL_TAKEN')
+  }
+  await assertSendAllowed(email, 'EMAIL_CHANGE')
+
+  /* Any earlier code for this customer stops working. */
+  await db
+    .update(otpCodes)
+    .set({ consumedAt: new Date(), pendingPayload: null })
+    .where(
+      and(
+        eq(otpCodes.purpose, 'EMAIL_CHANGE'),
+        sql`${otpCodes.pendingPayload} ->> 'userId' = ${userId}`,
         isNull(otpCodes.consumedAt),
       ),
     )
 
-  /* The password is hashed before it is parked on the OTP row — a pending
-     registration must not store a plaintext password even briefly. (Hashed
-     for an existing address too, and thrown away: same time either way.) */
-  const { hashPassword } = await import('./password')
-  const passwordHash = await hashPassword(input.password)
-
+  const id = randomUUID()
+  const code = generateCode()
+  const expiresAt = new Date(Date.now() + OTP_TTL_SECONDS * 1000)
   await db.insert(otpCodes).values({
-    email: input.email,
-    purpose: 'REGISTRATION',
-    /* For an existing address: the hash of 32 random bytes, which no
-       six-digit code can ever match. */
-    codeHash: hashCode(code ?? randomBytes(32).toString('hex')),
+    id,
+    email,
+    purpose: 'EMAIL_CHANGE',
+    codeHash: hashCode(id, code),
     maxAttempts: OTP_MAX_ATTEMPTS,
     expiresAt,
-    pendingPayload: existing
-      ? null
-      : {
-          firstName: input.firstName,
-          lastName: input.lastName,
-          email: input.email,
-          phone: input.phone,
-          passwordHash,
-          marketingConsent: input.marketingConsent,
-          address: input.address ?? null,
-          locale: input.locale,
-        },
+    pendingPayload: { userId, kind },
   })
-
-  return existing
-    ? { code: null, expiresAt, existingAccount: { firstName: existing.firstName, locale: existing.locale } }
-    : { code: code!, expiresAt }
+  return { id, code, expiresAt }
 }
 
 export async function issuePasswordResetOtp(
@@ -227,24 +345,17 @@ export async function issuePasswordResetOtp(
      used to enumerate customers. */
   if (!user) return null
 
+  const id = randomUUID()
   const code = generateCode()
   const expiresAt = new Date(Date.now() + OTP_TTL_SECONDS * 1000)
 
-  await db
-    .update(otpCodes)
-    .set({ consumedAt: new Date() })
-    .where(
-      and(
-        sql`lower(${otpCodes.email}) = ${email.toLowerCase()}`,
-        eq(otpCodes.purpose, 'PASSWORD_RESET'),
-        isNull(otpCodes.consumedAt),
-      ),
-    )
+  await supersede(email, 'PASSWORD_RESET')
 
   await db.insert(otpCodes).values({
+    id,
     email,
     purpose: 'PASSWORD_RESET',
-    codeHash: hashCode(code),
+    codeHash: hashCode(id, code),
     maxAttempts: OTP_MAX_ATTEMPTS,
     expiresAt,
   })
@@ -263,12 +374,6 @@ export type VerifiedOtp = {
 /**
  * Check a code and consume it. One code, one use.
  *
- * The attempt counter is incremented for a wrong code *before* returning, so a
- * brute-force attempt burns through its five tries rather than guessing freely.
- */
-/**
- * Check a code and consume it. One code, one use.
- *
  * IMPORTANT — why this is not one big transaction:
  *
  * The attempt counter must be incremented when a code is WRONG. If the
@@ -281,6 +386,19 @@ export type VerifiedOtp = {
  */
 export async function verifyOtp(
   email: string,
+  code: string,
+  purpose: OtpPurpose,
+): Promise<VerifiedOtp> {
+  return checkCode({ email }, code, purpose)
+}
+
+/** The same check, for the row the browser names by its signed id (`c`). */
+export async function verifyOtpById(id: string, code: string, purpose: OtpPurpose): Promise<VerifiedOtp> {
+  return checkCode({ id }, code, purpose)
+}
+
+async function checkCode(
+  by: { email: string } | { id: string },
   code: string,
   purpose: OtpPurpose,
 ): Promise<VerifiedOtp> {
@@ -298,29 +416,36 @@ export async function verifyOtp(
       .select()
       .from(otpCodes)
       .where(
-        and(
-          sql`lower(${otpCodes.email}) = ${email.toLowerCase()}`,
-          eq(otpCodes.purpose, purpose),
-          isNull(otpCodes.consumedAt),
-        ),
+        'id' in by
+          ? and(eq(otpCodes.id, by.id), eq(otpCodes.purpose, purpose))
+          : and(
+              sql`lower(${otpCodes.email}) = ${by.email.toLowerCase()}`,
+              eq(otpCodes.purpose, purpose),
+              isNull(otpCodes.consumedAt),
+            ),
       )
       .orderBy(desc(otpCodes.createdAt))
       .limit(1)
       .for('update')
 
     if (!row) return { kind: 'not_found' }
+    if (row.consumedAt) {
+      /* Used up by wrong tries says so; replaced or already used does not. */
+      return row.attempts >= row.maxAttempts ? { kind: 'too_many' } : { kind: 'not_found' }
+    }
 
     if (row.expiresAt.getTime() < Date.now()) {
-      await tx.update(otpCodes).set({ consumedAt: new Date() }).where(eq(otpCodes.id, row.id))
+      /* Left unconsumed, so "Send a new code" still works from it. */
       return { kind: 'expired' }
     }
 
     if (row.attempts >= row.maxAttempts) {
+      /* Burnt — but the details stay on it, so a resend can start over. */
       await tx.update(otpCodes).set({ consumedAt: new Date() }).where(eq(otpCodes.id, row.id))
       return { kind: 'too_many' }
     }
 
-    if (!constantTimeEquals(hashCode(code), row.codeHash)) {
+    if (!constantTimeEquals(hashCode(row.id, code), row.codeHash)) {
       const attempts = row.attempts + 1
       await tx.update(otpCodes).set({ attempts }).where(eq(otpCodes.id, row.id))
       /* The row is left unconsumed even when the attempts are now spent, so the
@@ -330,7 +455,11 @@ export async function verifyOtp(
       return { kind: 'wrong', attemptsLeft: row.maxAttempts - attempts }
     }
 
-    await tx.update(otpCodes).set({ consumedAt: new Date() }).where(eq(otpCodes.id, row.id))
+    /* Used. The parked details (a password hash among them) go with it. */
+    await tx
+      .update(otpCodes)
+      .set({ consumedAt: new Date(), pendingPayload: null })
+      .where(eq(otpCodes.id, row.id))
 
     return {
       kind: 'ok',

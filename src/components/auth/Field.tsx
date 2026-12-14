@@ -34,7 +34,7 @@ export function Field({
         name={name}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : hint ? hintId : undefined}
-        className={`mt-2 w-full border px-3.5 py-3 text-[15px] outline-none transition-colors focus:border-ink ${
+        className={`rounded-xl mt-2 w-full border px-3.5 py-3 text-[15px] outline-none transition-colors focus:border-ink ${
           error ? 'border-sale' : 'border-line'
         }`}
         {...props}
@@ -56,7 +56,7 @@ export function Field({
 export function FormError({ children }: { children: ReactNode }) {
   if (!children) return null
   return (
-    <p role="alert" className="border border-sale/40 bg-sale/5 px-4 py-3 text-sm text-sale">
+    <p role="alert" className="rounded-2xl border border-sale/40 bg-sale/5 px-4 py-3 text-sm text-sale">
       {children}
     </p>
   )

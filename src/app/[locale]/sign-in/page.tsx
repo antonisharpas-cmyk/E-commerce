@@ -6,6 +6,7 @@ import type { Metadata } from 'next'
 import { BRAND, isLocale, type Locale } from '@/config/brand'
 import { getCurrentUser } from '@/lib/auth/session'
 import { SignInForm } from '@/components/auth/SignInForm'
+import { safeNext } from '@/lib/auth/register-form'
 
 export const metadata: Metadata = {
   title: 'Sign in',
@@ -24,7 +25,7 @@ export default async function SignInPage({
   const locale = (isLocale(raw) ? raw : BRAND.market.defaultLocale) as Locale
 
   const user = await getCurrentUser()
-  if (user) redirect(`/${locale}/account`)
+  if (user) redirect(safeNext(next) ?? `/${locale}/account`)
 
-  return <SignInForm locale={locale} next={next} />
+  return <SignInForm locale={locale} next={safeNext(next) ?? undefined} />
 }

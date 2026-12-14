@@ -250,7 +250,7 @@ export function SupportWidget({ locale, brand }: { locale: Locale; brand: string
           type="button"
           onClick={() => show()}
           aria-label={unread ? `${t('support.open')} — ${t('support.newReply')}` : t('support.open')}
-          className="fixed bottom-4 right-4 z-40 flex h-12 items-center gap-2.5 rounded-full bg-ink pl-3.5 pr-3.5 text-paper shadow-lg transition-transform hover:-translate-y-0.5 sm:bottom-6 sm:right-6 sm:pr-5"
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-12 items-center gap-2.5 rounded-full bg-ink pl-3.5 pr-3.5 text-paper shadow-lg transition-transform hover:-translate-y-0.5 sm:bottom-6 sm:right-6 sm:pr-5"
           style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
         >
           <ChatIcon />
@@ -302,7 +302,7 @@ export function SupportWidget({ locale, brand }: { locale: Locale; brand: string
             )}
             {waiting && <p className="mt-4 text-xs text-muted">{t('support.waiting')}</p>}
             {closed && (
-              <div role="status" className="mt-6 border border-line bg-paper-2 px-4 py-4 text-sm">
+              <div role="status" className="rounded-2xl mt-6 border border-line bg-paper-2 px-4 py-4 text-sm">
                 <p className="font-medium">{t('support.closedTitle')}</p>
                 {conversation?.closedReason === 'INACTIVITY' && (
                   <p className="mt-1 text-ink-soft">{t('support.closedInactivity', { minutes: view?.idleMinutes ?? 10 })}</p>
