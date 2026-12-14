@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Campaigns' }
 
 const when = (d: Date | null) =>
-  d ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Nicosia' }) : '—'
+  d ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Nicosia' }) : 'Not yet'
 
 type SP = Record<string, string | string[] | undefined>
 

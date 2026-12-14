@@ -81,9 +81,6 @@ export function FreeDelivery({
             <p className="text-[15px] font-semibold tracking-tight sm:text-base">{labels.title}</p>
             <p className="mt-0.5 text-xs text-paper/70 sm:text-[13px]">{labels.sub}</p>
           </div>
-          <span className="ml-auto hidden shrink-0 rounded-full bg-[#34d399]/15 px-3 py-1.5 text-xs font-semibold text-[#34d399] sm:inline-flex">
-            €0
-          </span>
         </div>
       </div>
     )

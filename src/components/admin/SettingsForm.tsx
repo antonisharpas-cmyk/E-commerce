@@ -177,7 +177,7 @@ export function SettingsForm({ initial }: { initial: SettingsForm }) {
 
       <Row
         label="VAT rate"
-        hint="Prices are shown VAT-inclusive, as EU consumer law requires, so this is used to show how much of a total is VAT — never to add anything on top. Percent."
+        hint="Prices are shown VAT-inclusive, as EU consumer law requires, so this is used to show how much of a total is VAT, never to add anything on top. Percent."
       >
         {numberField('vat')}
       </Row>

@@ -12,7 +12,7 @@
 
 import { and, asc, eq, isNotNull, like, sql } from 'drizzle-orm'
 import type { Db } from '@/db'
-import { categories, heroBanners, productImages, productVariants, products } from '@/db/schema'
+import { categories, deliveryOptions, heroBanners, productImages, productVariants, products } from '@/db/schema'
 import {
   CATALOGUE_ART,
   artUrl,
@@ -23,6 +23,7 @@ import {
   heroVideoUrl,
 } from '../../scripts/art-manifest'
 import { GENERIC_SUMMARIES, SUMMARY, detailsFor } from '../../scripts/product-details'
+import { undashRecord } from './undash'
 import { DEMO_PHOTOS, DEMO_PHOTO_PREFIX, demoPhotoUrl, demoPhotosEnabled } from '../../scripts/demo-photos'
 
 /** Returns how many links it changed. Idempotent: a second run changes none. */
@@ -54,6 +55,7 @@ export async function syncMedia(db: Db): Promise<number> {
 
   changed += await syncDemoPhotos(db)
   changed += await syncProductDetails(db)
+  changed += await undashStoredText(db)
   changed += await syncColourways(db)
 
   /* --- category tiles --- */
@@ -177,7 +179,7 @@ async function syncColourways(db: Db): Promise<number> {
         const alt: Record<string, string> = {}
         for (const [locale, name] of Object.entries(product.name ?? {})) {
           const colourName = colour.name?.[locale] ?? colour.name?.en
-          alt[locale] = colourName ? `${name} — ${colourName}` : name
+          alt[locale] = colourName ? `${name}, ${colourName}` : name
         }
         await db.insert(productImages).values({
           productId: product.id,
@@ -244,7 +246,7 @@ async function syncDemoPhotos(db: Db): Promise<number> {
         const alt: Record<string, string> = {}
         for (const [locale, name] of Object.entries(product.name ?? {})) {
           const c = variant.name?.[locale] ?? variant.name?.en
-          alt[locale] = c ? `${name} — ${c}` : name
+          alt[locale] = c ? `${name}, ${c}` : name
         }
         const url = demoPhotoUrl(id)
         wanted.set(`${product.id} ${url}`, { productId: product.id, variantId: variant.id, url, position: 50 + i, alt })
@@ -305,6 +307,94 @@ async function syncProductDetails(db: Db): Promise<number> {
     if (SUMMARY[r.slug] && (!r.summary?.en || GENERIC_SUMMARIES.has(r.summary.en))) next.summary = SUMMARY[r.slug]
     if (Object.keys(next).length) {
       await db.update(products).set(next).where(eq(products.id, r.id))
+      changed++
+    }
+  }
+  return changed
+}
+
+/* ------------------------------------------------------------ no dashes --
+ * Text written into the database before the catalogue lost its sentence
+ * dashes (descriptions, size guides, fit, care, photo descriptions, the
+ * delivery options). Fit, care and fabric are rebuilt from the catalogue's
+ * own words; anything else is rewritten by undash(). Only rows that still
+ * contain "—" are touched.
+ */
+async function undashStoredText(db: Db): Promise<number> {
+  let changed = 0
+  const rows = await db.execute<{
+    id: string
+    slug: string
+    category: string
+    department: string | null
+    name: Record<string, string>
+    summary: Record<string, string> | null
+    description: Record<string, string> | null
+    size_guide: Record<string, string> | null
+    fit: Record<string, string> | null
+    care: Record<string, string> | null
+    composition: Record<string, string> | null
+  }>(sql`
+    select p.id, p.slug, c.slug as category, pc.slug as department, p.name, p.summary, p.description,
+           p.size_guide, p.fit, p.care, p.composition
+    from products p join categories c on c.id = p.category_id
+    left join categories pc on pc.id = c.parent_id
+    where concat(p.name::text, p.summary::text, p.description::text, p.size_guide::text,
+                 p.fit::text, p.care::text, p.composition::text) like '%—%'`)
+  for (const r of rows.rows) {
+    const d = detailsFor(r.slug, r.department, r.category)
+    const has = (v: unknown) => JSON.stringify(v ?? '').includes('—')
+    const next: Partial<typeof products.$inferInsert> = {}
+    if (has(r.fit)) next.fit = d?.fit ?? undashRecord(r.fit) ?? undefined
+    if (has(r.care)) next.care = d?.care ?? undashRecord(r.care) ?? undefined
+    if (has(r.composition)) next.composition = d?.composition ?? undashRecord(r.composition) ?? undefined
+    for (const key of ['name', 'summary', 'description'] as const) {
+      const v = undashRecord(r[key])
+      if (v) next[key] = v
+    }
+    const guide = undashRecord(r.size_guide)
+    if (guide) next.sizeGuide = guide
+    if (Object.keys(next).length) {
+      await db.update(products).set(next).where(eq(products.id, r.id))
+      changed++
+    }
+  }
+
+  const images = await db
+    .select({ id: productImages.id, alt: productImages.alt })
+    .from(productImages)
+    .where(sql`${productImages.alt}::text like '%—%'`)
+  for (const i of images) {
+    const alt = undashRecord(i.alt)
+    if (alt) {
+      await db.update(productImages).set({ alt }).where(eq(productImages.id, i.id))
+      changed++
+    }
+  }
+
+  const options = await db
+    .select({ id: deliveryOptions.id, name: deliveryOptions.name, description: deliveryOptions.description })
+    .from(deliveryOptions)
+    .where(sql`concat(${deliveryOptions.name}::text, ${deliveryOptions.description}::text) like '%—%'`)
+  for (const o of options) {
+    const name = undashRecord(o.name)
+    const description = undashRecord(o.description)
+    const next: Partial<typeof deliveryOptions.$inferInsert> = {}
+    if (name) {
+      /* "Collect in store — Larnaca" reads better as a sentence. */
+      next.name = Object.fromEntries(
+        Object.entries(name).map(([k, v]) => [
+          k,
+          v
+            .replace(/^Collect in store, (.+)$/, 'Collect in store in $1')
+            .replace(/^Παραλαβή, Λάρνακα$/, 'Παραλαβή από το κατάστημα στη Λάρνακα')
+            .replace(/^Самовывоз, Ларнака$/, 'Самовывоз в Ларнаке'),
+        ]),
+      )
+    }
+    if (description) next.description = description
+    if (Object.keys(next).length) {
+      await db.update(deliveryOptions).set(next).where(eq(deliveryOptions.id, o.id))
       changed++
     }
   }

@@ -149,7 +149,7 @@ const PRODUCTS: SeedProduct[] = [
       ru: 'Плотный хлопок 480 г/м², спущенное плечо',
     },
     description: {
-      en: 'A genuinely heavy hoodie — 480gsm brushed loopback cotton that holds its shape after washing. Dropped shoulders and a boxy body for the oversized fit, with a double-layer hood and ribbed cuffs that do not stretch out.',
+      en: 'A genuinely heavy hoodie, 480gsm brushed loopback cotton that holds its shape after washing. Dropped shoulders and a boxy body for the oversized fit, with a double-layer hood and ribbed cuffs that do not stretch out.',
       el: 'Ένα πραγματικά βαρύ φούτερ από βαμβάκι 480gsm που κρατά το σχήμα του. Χαμηλή ώμος, φαρδιά γραμμή, διπλή κουκούλα.',
       ru: 'Действительно плотное худи из хлопка 480 г/м², которое держит форму. Спущенное плечо, свободный крой, двойной капюшон.',
     },
@@ -270,7 +270,7 @@ const PRODUCTS: SeedProduct[] = [
       ru: 'Непрозрачные, эластичные, без переднего шва',
     },
     description: {
-      en: 'Opaque under load and genuinely squat-proof — we tested it rather than claiming it. Four-way stretch with a wide waistband that stays up, and no front seam.',
+      en: 'Opaque under load and genuinely squat-proof. We tested it rather than claiming it. Four-way stretch with a wide waistband that stays up, and no front seam.',
       el: 'Αδιαφανές στην προπόνηση, με φαρδιά μέση που δεν κατεβαίνει, χωρίς μπροστινή ραφή.',
       ru: 'Непрозрачные при нагрузке, широкий пояс не сползает, без переднего шва.',
     },
@@ -464,9 +464,9 @@ async function main() {
           spec.sizes === ONE_SIZE
             ? null
             : {
-                en: 'Chest, cm — XS 86 · S 92 · M 98 · L 104 · XL 112 · XXL 120. Measured flat across the chest and doubled. If you are between sizes, take the larger for an oversized fit.',
-                el: 'Στήθος, εκ. — XS 86 · S 92 · M 98 · L 104 · XL 112 · XXL 120.',
-                ru: 'Грудь, см — XS 86 · S 92 · M 98 · L 104 · XL 112 · XXL 120.',
+                en: 'Chest (cm): XS 86 · S 92 · M 98 · L 104 · XL 112 · XXL 120. Measured flat across the chest and doubled. If you are between sizes, take the larger for an oversized fit.',
+                el: 'Στήθος (εκ.): XS 86 · S 92 · M 98 · L 104 · XL 112 · XXL 120.',
+                ru: 'Грудь (см): XS 86 · S 92 · M 98 · L 104 · XL 112 · XXL 120.',
               },
         isActive: true,
         publishedAt: new Date(),
@@ -488,9 +488,9 @@ async function main() {
         productId: product.id,
         url: artUrl(spec.slug, true),
         alt: {
-          en: `${spec.name.en} — back`,
-          el: `${spec.name.el} — πίσω`,
-          ru: `${spec.name.ru} — сзади`,
+          en: `${spec.name.en} (back)`,
+          el: `${spec.name.el} (πίσω)`,
+          ru: `${spec.name.ru} (сзади)`,
         },
         width: 900,
         height: 1200,
@@ -542,7 +542,7 @@ async function main() {
   await db.insert(deliveryOptions).values([
     {
       kind: 'PICKUP',
-      name: { en: 'Collect in store — Larnaca', el: 'Παραλαβή — Λάρνακα', ru: 'Самовывоз — Ларнака' },
+      name: { en: 'Collect in store in Larnaca', el: 'Παραλαβή από το κατάστημα στη Λάρνακα', ru: 'Самовывоз в Ларнаке' },
       description: {
         en: 'Ready the same afternoon on weekdays.',
         el: 'Έτοιμο το ίδιο απόγευμα τις εργάσιμες.',
@@ -680,7 +680,7 @@ async function main() {
     .select({ count: sql<number>`count(*)`.mapWith(Number) })
     .from(products)
 
-  console.log(`\n✓ seeded — ${count} products live`)
+  console.log(`\n✓ seeded, ${count} products live`)
   console.log(`  admin:    admin@example.com / ${adminPassword}`)
   console.log(`  customer: customer@example.com / ${adminPassword}`)
   console.log(`  promo code: WELCOME10 (10% off over €30)\n`)

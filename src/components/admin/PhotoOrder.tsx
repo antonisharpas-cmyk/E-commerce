@@ -124,7 +124,7 @@ export function PhotoOrder({ productId, photos, colours }: { productId: string; 
         className={`mt-3 h-5 text-sm ${status === 'error' ? 'text-sale' : 'text-muted'}`}
       >
         {status === 'saving' && 'Saving…'}
-        {status === 'saved' && '✓ Saved — the shop shows it now'}
+        {status === 'saved' && '✓ Saved, the shop shows it now'}
         {status === 'error' && `Not saved: ${message}`}
       </p>
     </div>

@@ -265,7 +265,7 @@ export function DateTimePicker({ value, onChange, min, withTime = false, label, 
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="ml-auto bg-ink px-3.5 py-2 label text-paper hover:opacity-85"
+                className="rounded-xl ml-auto bg-ink px-3.5 py-2 label text-paper hover:opacity-85"
               >
                 Done
               </button>

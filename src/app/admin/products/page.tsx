@@ -107,7 +107,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
               </Link>
             </>
           ) : (
-            'No products yet — run the seed to load the catalogue.'
+            'No products yet. Run the seed to load the catalogue.'
           )}
         </Empty>
       ) : (
@@ -149,7 +149,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
                   </span>
 
                   <span className="hidden truncate font-mono text-xs text-muted lg:block">
-                    {row.firstSku ?? '—'}
+                    {row.firstSku ?? 'No SKU'}
                     {row.skuCount > 1 && <span className="ml-1 font-sans">+{row.skuCount - 1}</span>}
                   </span>
 

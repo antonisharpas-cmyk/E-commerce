@@ -158,16 +158,16 @@ export default async function AdminProductPage({ params }: { params: Promise<{ i
               <dt className="text-muted">Name</dt>
               <dd>{tr(product.name, 'en')}</dd>
               <dt className="text-muted">Summary</dt>
-              <dd>{tr(product.summary, 'en') || '—'}</dd>
+              <dd>{tr(product.summary, 'en') || 'Not set'}</dd>
               <dt className="text-muted">Fabric</dt>
               <dd>
-                {tr(product.composition, 'en') || '—'}
+                {tr(product.composition, 'en') || 'Not set'}
                 {product.material && <span className="ml-2 rounded-full bg-paper-2 px-2 py-0.5 text-xs">{product.material}</span>}
               </dd>
               <dt className="text-muted">Fit</dt>
-              <dd>{tr(product.fit, 'en') || '—'}</dd>
+              <dd>{tr(product.fit, 'en') || 'Not set'}</dd>
               <dt className="text-muted">Care</dt>
-              <dd>{tr(product.care, 'en') || '—'}</dd>
+              <dd>{tr(product.care, 'en') || 'Not set'}</dd>
               <dt className="text-muted">Address</dt>
               <dd className="font-mono text-xs">/products/{product.slug}</dd>
               <dt className="text-muted">Product ID</dt>

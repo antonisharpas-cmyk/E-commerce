@@ -26,6 +26,7 @@ import { sql, type SQL } from 'drizzle-orm'
 import { db } from '@/db'
 import { promotionScope } from '@/lib/pricing'
 import { compareSizes } from '@/lib/sizes'
+import { colourThumbnails, productThumbnails } from '@/lib/thumbnails'
 
 /* -------------------------------------------------------------- shared -- */
 
@@ -213,6 +214,8 @@ export async function listAdminProductRows(
   ])
 
   const total = Number(countRes.rows[0]?.n ?? 0)
+  /* The same photo the shop's card leads with. */
+  const thumbs = await productThumbnails(rowsRes.rows.map((r) => r.id))
   return {
     total,
     page,
@@ -221,7 +224,7 @@ export async function listAdminProductRows(
       id: r.id,
       slug: r.slug,
       name: r.name.en ?? Object.values(r.name)[0] ?? r.slug,
-      image: r.image,
+      image: thumbs.get(r.id) ?? r.image,
       category: r.category?.en ?? '',
       department: r.department?.en ?? '',
       firstSku: r.first_sku,
@@ -431,6 +434,9 @@ export async function listStockRows(
     `),
   ])
 
+  /* The photo of the row's own colour (photos are linked to one variant of
+     a colour, so matching on the variant alone missed every other size). */
+  const thumbnailFor = await colourThumbnails(rowsRes.rows.map((r) => ({ productId: r.product_id, colorHex: r.color_hex })))
   const rows: StockRow[] = rowsRes.rows.map((r) => {
     const available = Number(r.on_hand) - Number(r.reserved)
     return {
@@ -438,7 +444,7 @@ export async function listStockRows(
       productId: r.product_id,
       productName: r.name.en ?? Object.values(r.name)[0] ?? r.slug,
       productSlug: r.slug,
-      image: r.image,
+      image: thumbnailFor(r.product_id, r.color_hex) ?? r.image,
       department: r.department?.en ?? '',
       category: r.category?.en ?? '',
       colourName: r.color_name?.en ?? null,

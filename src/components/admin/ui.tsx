@@ -148,7 +148,7 @@ export function StockCount({ available, low }: { available: number; low: number 
     return (
       <span className="inline-flex items-center gap-1.5 tabular-nums text-amber-700">
         <span aria-hidden>▲</span>
-        {available} <span className="sr-only">— running low</span>
+        {available} <span className="sr-only">, running low</span>
       </span>
     )
   return <span className="tabular-nums">{available}</span>
@@ -174,7 +174,11 @@ export function Thumb({ src, alt, size = 'md' }: { src: string | null; alt: stri
       aria-label="No photo yet"
       className={`${box} flex shrink-0 items-center justify-center bg-paper-2 text-[10px] text-muted`}
     >
-      —
+      <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5">
+        <rect x="3.5" y="5" width="17" height="14" rx="2" />
+        <circle cx="9" cy="10" r="1.6" />
+        <path d="m5 17 4.5-4.5 3 3 2.5-2.5 4 4" />
+      </svg>
     </span>
   )
 }

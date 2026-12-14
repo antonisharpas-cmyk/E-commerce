@@ -11,7 +11,7 @@
  * an edge case.
  * ========================================================================== */
 
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import {
   cartItems,
@@ -19,7 +19,6 @@ import {
   categories,
   inventory,
   inventoryReservations,
-  productImages,
   productVariants,
   products,
   promoCodes,
@@ -32,6 +31,7 @@ import {
 } from './inventory'
 import { priceCart, type CartLineForPricing, type CartTotals } from './pricing'
 import type { Locale } from '@/config/brand'
+import { colourThumbnails } from './thumbnails'
 
 export class CartError extends Error {
   constructor(
@@ -174,7 +174,7 @@ export async function addToCart(
       OUT_OF_STOCK: 'This item is no longer available.',
       INSUFFICIENT_STOCK:
         reservation.available > 0
-          ? `Only ${reservation.available} left — we have adjusted the amount you can add.`
+          ? `Only ${reservation.available} left. We have adjusted the amount you can add.`
           : 'This item is no longer available.',
       NO_SUCH_VARIANT: 'That size is no longer sold.',
       INVALID_QUANTITY: 'Choose a quantity between 1 and 20.',
@@ -350,22 +350,8 @@ export async function getCartView(
     }
   }
 
-  /* One image per product for the cart thumbnail. */
-  const productIds = [...new Set(rows.map((r) => r.productId))]
-  const images = await db
-    .select({
-      productId: productImages.productId,
-      url: productImages.url,
-      position: productImages.position,
-    })
-    .from(productImages)
-    .where(inArray(productImages.productId, productIds))
-    .orderBy(productImages.position)
-
-  const firstImage = new Map<string, string>()
-  for (const img of images) {
-    if (!firstImage.has(img.productId)) firstImage.set(img.productId, img.url)
-  }
+  /* The thumbnail shows the colour in the bag: the white shoe for "White". */
+  const thumbnailFor = await colourThumbnails(rows.map((r) => ({ productId: r.productId, colorHex: r.colorHex })))
 
   /* How much this cart itself holds, so the view can show the honest number
      "available to you" rather than a zero it caused. */
@@ -419,7 +405,7 @@ export async function getCartView(
       size: r.size,
       colorName: r.colorName,
       colorHex: r.colorHex,
-      imageUrl: firstImage.get(r.productId) ?? null,
+      imageUrl: thumbnailFor(r.productId, r.colorHex),
       quantity: r.quantity,
       listCents: priced.listCents,
       unitFinalCents: priced.unitFinalCents,

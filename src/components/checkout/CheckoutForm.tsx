@@ -91,7 +91,6 @@ export function CheckoutForm({
     line2: prefill.address?.line2 ?? '',
     city: prefill.address?.city ?? '',
     postalCode: prefill.address?.postalCode ?? '',
-    locker: '',
     note: '',
   })
   const [optionId, setOptionId] = useState(options[0]?.id ?? '')
@@ -200,7 +199,7 @@ export function CheckoutForm({
           email: f.email,
           phone: f.phone,
           deliveryOptionId: optionId,
-          address: shipping ? { line1: f.line1, line2: f.line2 || null, city: f.city, postalCode: f.postalCode, locker: f.locker || null } : null,
+          address: shipping ? { line1: f.line1, line2: f.line2 || null, city: f.city, postalCode: f.postalCode } : null,
           note: f.note || null,
           acceptTerms: true,
           locale,
@@ -302,10 +301,6 @@ export function CheckoutForm({
               <div className="sm:col-span-2">{field('line2', t('checkout.line2'), { autoComplete: 'address-line2' })}</div>
               {field('city', t('checkout.city'), { autoComplete: 'address-level2' })}
               {field('postalCode', t('checkout.postcode'), { autoComplete: 'postal-code', inputMode: 'numeric', maxLength: 4 })}
-              <div className="sm:col-span-2">
-                {field('locker', t('checkout.locker'))}
-                <p className="mt-1.5 text-xs text-muted">{t('checkout.lockerHelp')}</p>
-              </div>
             </div>
           )}
         </section>
@@ -362,7 +357,7 @@ export function CheckoutForm({
             )}
             <div className="flex justify-between">
               <dt className="text-muted">{t('cart.delivery')}</dt>
-              <dd>{option ? (option.priceCents === 0 ? t('cart.free') : money(option.priceCents)) : '—'}</dd>
+              <dd>{option ? (option.priceCents === 0 ? t('cart.free') : money(option.priceCents)) : ''}</dd>
             </div>
             <div className="flex justify-between border-t border-line pt-3 text-base font-semibold">
               <dt>{t('cart.total')}</dt>

@@ -62,7 +62,7 @@ export default async function ContactPage({ params }: Props) {
             {t('help.chatBody')} {t('support.idleNote', { minutes: s.support_idle_minutes })}
           </p>
         </div>
-        <OpenChatButton label={t('home.startChat')} className="shrink-0 bg-paper px-7 py-3.5 label text-ink hover:opacity-90" />
+        <OpenChatButton label={t('home.startChat')} className="rounded-xl shrink-0 bg-paper px-7 py-3.5 label text-ink hover:opacity-90" />
       </section>
 
       <section className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">

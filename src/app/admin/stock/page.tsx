@@ -115,7 +115,7 @@ export default async function AdminStockPage({ searchParams }: { searchParams: P
       )}
 
       <FilterBar
-        searchPlaceholder="Search product, SKU, colour or size — e.g. “black”, “XS”, “leggings”"
+        searchPlaceholder="Search product, SKU, colour or size, e.g. “black”, “XS”, “leggings”"
         keep={['view', 'product']}
         menus={[
           { param: 'dept', label: 'Department', options: facets.departments.map((d) => ({ value: d.slug, label: d.name })) },

@@ -44,7 +44,7 @@ export function SupportAutoReply({ initial }: { initial: Values }) {
         router.refresh()
       }
     } catch {
-      setMsg({ ok: false, text: 'Could not save — check your connection.' })
+      setMsg({ ok: false, text: 'Could not save. Check your connection.' })
     } finally {
       setBusy(false)
     }
@@ -61,7 +61,7 @@ export function SupportAutoReply({ initial }: { initial: Values }) {
         <span>
           <span className="block text-sm font-medium">Automatic first reply</span>
           <span className="block text-xs text-muted">
-            {initial.enabled ? `On — “${initial.en.slice(0, 80)}${initial.en.length > 80 ? '…' : ''}”` : 'Off — customers see no automatic reply'}
+            {initial.enabled ? `On: “${initial.en.slice(0, 80)}${initial.en.length > 80 ? '…' : ''}”` : 'Off. Customers see no automatic reply'}
           </span>
         </span>
         <span aria-hidden className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`}>

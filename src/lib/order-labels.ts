@@ -2,7 +2,7 @@
 
 export const STATUS_LABEL: Record<string, string> = {
   PAYMENT_PENDING: 'Waiting for payment',
-  PAID: 'Paid — to prepare',
+  PAID: 'Paid, to prepare',
   PROCESSING: 'Preparing',
   READY_FOR_PICKUP: 'Ready to collect',
   SHIPPED: 'Sent with BOX NOW',

@@ -53,7 +53,7 @@ function tone(status: string) {
 const at = (d: Date | string | null) =>
   d
     ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Nicosia' })
-    : '—'
+    : 'Not yet'
 
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<SP> }) {
   await guardAdmin('/admin/emails/activity')
@@ -134,12 +134,12 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                     {r.recipient}
                     {r.name && <span className="block text-xs text-muted">{r.name}</span>}
                   </td>
-                  <td className="max-w-[16rem] px-4 py-3 text-muted">{r.subject ?? '—'}</td>
+                  <td className="max-w-[16rem] px-4 py-3 text-muted">{r.subject ?? 'No subject'}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-muted">{at(r.triggeredAt)}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-muted">{at(r.scheduledAt)}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-muted">{at(r.sentAt)}</td>
                   <td className="px-4 py-3">{tone(r.status)}</td>
-                  <td className="max-w-[20rem] px-4 py-3 text-xs text-muted">{r.detail || '—'}</td>
+                  <td className="max-w-[20rem] px-4 py-3 text-xs text-muted">{r.detail || ''}</td>
                 </tr>
               ))}
             </tbody>

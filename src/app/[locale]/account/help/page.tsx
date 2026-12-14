@@ -1,12 +1,15 @@
-/* My account → Help & contact: every way to reach the shop, right here —
-   live chat first, then email, phone, the store, and common answers. */
+/* My account → Help & contact: every way to reach the shop, right here.
+   Live chat first, then email, phone, the store, and the answers people
+   need most (delivery, returns, FAQ), which open in place: the customer
+   never leaves the account. */
 
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import { BRAND, isLocale, type Locale } from '@/config/brand'
 import { getTranslator } from '@/i18n/messages'
 import { OpenChatButton } from '@/components/OpenChatButton'
 import { Icon, SocialIcons } from '@/components/SocialIcons'
+import { getSettings } from '@/lib/settings'
+import { formatMoney } from '@/lib/pricing'
 
 export const metadata: Metadata = { title: 'Help & contact', robots: { index: false, follow: false } }
 
@@ -14,8 +17,23 @@ export default async function AccountHelp({ params }: { params: Promise<{ locale
   const { locale: raw } = await params
   const locale = (isLocale(raw) ? raw : BRAND.market.defaultLocale) as Locale
   const t = getTranslator(locale)
-  const base = `/${locale}`
   const card = 'rounded-2xl border border-line bg-paper p-5'
+  const s = await getSettings([
+    'reservation_ttl_seconds',
+    'free_delivery_threshold_cents',
+    'estimated_delivery_min_days',
+    'estimated_delivery_max_days',
+  ])
+  const threshold = formatMoney(s.free_delivery_threshold_cents, locale)
+  /* The same answers as the Help page, every number from Settings. */
+  const answers: [string, string][] = [
+    [t('footer.delivery'), `${t('pdp.deliveryBody', { threshold })} ${t('help.a3', { min: s.estimated_delivery_min_days, max: s.estimated_delivery_max_days, threshold })}`],
+    [t('footer.returns'), t('help.returnsBody')],
+    [t('help.q2'), t('help.a2', { store: BRAND.contact.pickupName, hours: BRAND.contact.openingHours })],
+    [t('help.q1'), t('help.a1', { minutes: Math.round(s.reservation_ttl_seconds / 60) })],
+    [t('help.q4'), t('help.a4')],
+    [t('help.q5'), t('help.a5')],
+  ]
   const tel = BRAND.contact.phone.replace(/\s+/g, '')
 
   return (
@@ -57,14 +75,39 @@ export default async function AccountHelp({ params }: { params: Promise<{ locale
             <span className="block text-sm text-muted">{BRAND.contact.addressLines.join(', ')}</span>
           </span>
         </div>
-        <Link href={`${base}/contact`} className={`${card} flex items-start gap-4 transition-colors hover:border-ink`}>
+      </div>
+
+      {/* Delivery, returns & FAQ: opens right here, no new page. */}
+      <details className="group mt-4 rounded-2xl border border-line bg-paper transition-colors open:border-ink">
+        <summary className="flex cursor-pointer list-none items-start gap-4 p-5 [&::-webkit-details-marker]:hidden">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper-2"><Icon kind="grid" /></span>
-          <span>
+          <span className="min-w-0 flex-1">
             <span className="block font-medium">{t('helpdesk.faq')}</span>
             <span className="block text-sm text-muted">{t('helpdesk.faqBody')}</span>
           </span>
-        </Link>
-      </div>
+          <span
+            aria-hidden
+            className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line transition-transform duration-200 group-open:rotate-180"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
+        </summary>
+        <div className="divide-y divide-[var(--color-line)] border-t border-line px-5">
+          {answers.map(([q, a]) => (
+            <details key={q} className="group/qa py-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                {q}
+                <span aria-hidden className="text-lg leading-none text-muted transition-transform group-open/qa:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{a}</p>
+            </details>
+          ))}
+        </div>
+      </details>
 
       <div className={`${card} mt-4 flex flex-wrap items-center justify-between gap-3`}>
         <span className="text-sm text-muted">{t('helpdesk.social')}</span>

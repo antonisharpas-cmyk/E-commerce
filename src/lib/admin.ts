@@ -11,7 +11,7 @@
  * ========================================================================== */
 
 import { notFound, redirect } from 'next/navigation'
-import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import {
   categories,
@@ -28,6 +28,7 @@ import { AuthError, getCurrentUser, type SessionUser } from '@/lib/auth/session'
 import type { UserRole } from '@/db/schema'
 import { compareSizes } from '@/lib/sizes'
 import { listProductsByIds } from '@/lib/catalog'
+import { productThumbnails } from '@/lib/thumbnails'
 
 /* ------------------------------------------------------------------ guard -- */
 
@@ -312,18 +313,10 @@ export async function listPickerProducts(): Promise<PickerProduct[]> {
     .orderBy(desc(products.createdAt))
 
   const ids = rows.map((r) => r.id)
-  const [images, reduced] = await Promise.all([
-    ids.length
-      ? db
-          .select({ productId: productImages.productId, url: productImages.url, position: productImages.position })
-          .from(productImages)
-          .where(inArray(productImages.productId, ids))
-          .orderBy(asc(productImages.position))
-      : Promise.resolve([]),
+  const [firstImage, reduced] = await Promise.all([
+    productThumbnails(ids),
     listProductsByIds(ids, { onSaleOnly: true }),
   ])
-  const firstImage = new Map<string, string>()
-  for (const img of images) if (!firstImage.has(img.productId)) firstImage.set(img.productId, img.url)
   const onSale = new Set(reduced.map((c) => c.id))
 
   return rows.map((r) => ({

@@ -2,7 +2,7 @@
 
 /* My account → My details. Three cards:
  *
- *   Personal details   name, email (changed with a code), mobile, language
+ *   Personal details   name, email (changed with a code), password, mobile, language
  *   Delivery address   saved for quick checkout — add, change, remove
  *   How we contact you offers and news, by email and by SMS (toggles)
  *
@@ -15,6 +15,7 @@ import { LOCALES, LOCALE_LABELS, type Locale } from '@/config/brand'
 import { getTranslator } from '@/i18n/messages'
 import { errorText } from '@/components/auth/CodeStep'
 import { ChangeEmail } from './ChangeEmail'
+import { ChangePassword } from './ChangePassword'
 
 type Address = { line1: string; line2: string | null; city: string; postalCode: string } | null
 type Prefs = { offersEmail: 'on' | 'pending' | 'off'; offersSms: boolean; newsEmail: boolean; newsSms: boolean }
@@ -123,7 +124,7 @@ function Editable({
             {pencil}
             {t('details.edit')}
           </button>
-          <span className="min-w-0 break-words font-medium">{shown ?? (value || '—')}</span>
+          <span className="min-w-0 break-words font-medium">{shown ?? (value || t('details.notSet'))}</span>
           {saved && <span className="text-xs text-ok">✓ {t('details.saved')}</span>}
         </div>
       )}
@@ -209,6 +210,9 @@ export function DetailsEditor({
             <div className="flex flex-wrap items-start gap-3 [&>div]:py-0">
               <ChangeEmail locale={locale} pendingEmail={pendingEmail} inline currentEmail={user.email} />
             </div>
+          </Row>
+          <Row label={t('auth.password')}>
+            <ChangePassword locale={locale} editBtn={editBtn} saveBtn={saveBtn} cancelBtn={cancelBtn} pencil={pencil} />
           </Row>
           <Editable
             locale={locale}
@@ -368,7 +372,7 @@ export function DetailsEditor({
             </div>
             <label className="flex items-center gap-2.5 text-sm">
               <Toggle
-                label={`${title} — Email`}
+                label={`${title}, Email`}
                 on={emailKey === 'offersEmail' ? prefs.offersEmail !== 'off' : prefs[emailKey]}
                 busy={prefBusy === emailKey}
                 onChange={(on) => togglePref(emailKey, on)}
@@ -376,7 +380,7 @@ export function DetailsEditor({
               Email
             </label>
             <label className="flex items-center gap-2.5 text-sm">
-              <Toggle label={`${title} — SMS`} on={prefs[smsKey]} busy={prefBusy === smsKey} onChange={(on) => togglePref(smsKey, on)} />
+              <Toggle label={`${title}, SMS`} on={prefs[smsKey]} busy={prefBusy === smsKey} onChange={(on) => togglePref(smsKey, on)} />
               SMS
             </label>
           </div>

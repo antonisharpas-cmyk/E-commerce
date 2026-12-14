@@ -18,7 +18,7 @@ const schema = z
   })
   .strict()
   .refine((v) => v.support_auto_reply_enabled !== true || v.support_auto_reply_en === undefined || v.support_auto_reply_en.length > 0, {
-    message: 'Write the English reply — it is used whenever a language has none.',
+    message: 'Write the English reply. It is used whenever a language has none.',
     path: ['support_auto_reply_en'],
   })
 

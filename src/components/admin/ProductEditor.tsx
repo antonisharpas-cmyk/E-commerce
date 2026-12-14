@@ -45,7 +45,7 @@ const STATUSES: { value: ProductStatusValue; label: string; body: string }[] = [
   {
     value: 'hidden',
     label: 'Hidden',
-    body: 'Off the storefront and search. Nothing is deleted — orders, photos and stock stay as they are.',
+    body: 'Off the storefront and search. Nothing is deleted: orders, photos and stock stay as they are.',
   },
 ]
 
@@ -66,7 +66,7 @@ export function StatusControl({ productId, status }: { productId: string; status
       return
     }
     setCurrent(next)
-    setNote({ tone: 'ok', text: 'Saved ✓ — the shop shows this on the next page load.' })
+    setNote({ tone: 'ok', text: 'Saved ✓ The shop shows this on the next page load.' })
     router.refresh()
   }
 
@@ -207,7 +207,7 @@ export function PriceEditor({
           />
           <p id="sale-help" className="mt-1.5 text-xs text-muted">
             {discount !== null ? `${discount}% off. ` : 'Leave empty for no sale. '}
-            An automatic promotion never stacks on top of this — the customer gets whichever is cheaper.
+            An automatic promotion never stacks on top of this. The customer gets whichever is cheaper.
           </p>
         </div>
       </div>

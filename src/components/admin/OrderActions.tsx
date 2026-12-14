@@ -42,7 +42,7 @@ export function OrderActions({ orderId, steps, delivery, paidByCard }: { orderId
       if (!res.ok || !data.ok) setError(data.message ?? 'Could not change the order.')
       else router.refresh()
     } catch {
-      setError('Could not change the order — check your connection.')
+      setError('Could not change the order. Check your connection.')
     } finally {
       setBusy(null)
       setConfirm(false)

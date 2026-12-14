@@ -783,8 +783,8 @@ export const emails = {
       text:
         `${c.hi(firstName)}\n\n${draft.message}\n\n` +
         (promo ? `${c.code}: ${promo}${draft.promoExpires ? ` (${c.until} ${draft.promoExpires})` : ''}\n\n` : '') +
-        products.map((p) => `${p.name} — ${p.price}${p.wasPrice ? ` (was ${p.wasPrice})` : ''}\n${p.url}`).join('\n\n') +
-        `\n\n${label}: ${shop}\n\n—\n${c.why}\n${c.unsubscribe}: ${unsubscribe}`,
+        products.map((p) => `${p.name}, ${p.price}${p.wasPrice ? ` (was ${p.wasPrice})` : ''}\n${p.url}`).join('\n\n') +
+        `\n\n${label}: ${shop}\n\n${c.why}\n${c.unsubscribe}: ${unsubscribe}`,
       html: htmlLayout(
         `<p style="margin:0 0 14px">${escapeHtml(c.hi(firstName))}</p>${paragraphs(draft.message)}${promoHtml}${
           rows.length ? `<table role="presentation" style="width:100%;border-collapse:collapse;margin:10px 0">${rows.join('')}</table>` : ''

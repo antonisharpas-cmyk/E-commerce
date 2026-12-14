@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   const n = await audienceSize(draft.audience)
   if (n !== confirmCount) {
     return Response.json(
-      { ok: false, error: 'COUNT_CHANGED', subscribed: n, message: `The list has changed — it now has ${n} people. Check and send again.` },
+      { ok: false, error: 'COUNT_CHANGED', subscribed: n, message: `The list has changed. It now has ${n} people. Check and send again.` },
       { status: 409 },
     )
   }

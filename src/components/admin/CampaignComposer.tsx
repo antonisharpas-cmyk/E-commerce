@@ -37,7 +37,7 @@ export type PickerCategory = { id: string; label: string }
 const PRESETS: Record<Kind, { subject: string; message: string; cta: string; target: CtaTarget }> = {
   new_arrivals: {
     subject: 'Just dropped: new pieces are in',
-    message: 'New pieces have just landed — here is a first look before everyone else.',
+    message: 'New pieces have just landed. Here is a first look before everyone else.',
     cta: 'Shop new arrivals',
     target: 'new',
   },
@@ -216,7 +216,7 @@ export function CampaignComposer({
         <span className="label mb-2 block text-muted">Message at the top</span>
         <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={3000} className={input} />
         <span className="mt-1 block text-xs text-muted">
-          Plain text, written once — it goes to everyone as typed. The greeting with each person’s first name and the
+          Plain text, written once. It goes to everyone as typed. The greeting with each person’s first name and the
           unsubscribe link are added automatically, in their language.
         </span>
       </label>
@@ -226,7 +226,7 @@ export function CampaignComposer({
         <div className="flex flex-wrap gap-2 text-sm">
           {(
             [
-              ['auto', kind === 'promotion' ? 'Automatic — newest reduced' : 'Automatic — newest in stock'],
+              ['auto', kind === 'promotion' ? 'Automatic (newest reduced)' : 'Automatic (newest in stock)'],
               ['category', 'From one category'],
               ['pick', 'Pick up to six'],
             ] as const
@@ -317,7 +317,7 @@ export function CampaignComposer({
             <input value={promoExpires} onChange={(e) => setPromoExpires(e.target.value)} maxLength={60} placeholder="e.g. Sunday 12 October" className={input} />
           </label>
           <p className="text-xs text-muted sm:col-span-2">
-            The code is shown as typed — create it first in the shop’s promotions so it works at checkout.
+            The code is shown as typed. Create it first in the shop’s promotions so it works at checkout.
           </p>
         </div>
       )}
@@ -328,7 +328,7 @@ export function CampaignComposer({
           <select value={audience} onChange={(e) => setAudience(e.target.value as Audience)} className={input}>
             {(Object.keys(AUDIENCE_LABEL) as Audience[]).map((a) => (
               <option key={a} value={a}>
-                {AUDIENCE_LABEL[a]} — {sizes[a]}
+                {AUDIENCE_LABEL[a]}, {sizes[a]}
               </option>
             ))}
           </select>
@@ -404,7 +404,7 @@ export function CampaignComposer({
           <>
             “{subject.trim()}” goes to {AUDIENCE_LABEL[audience].toLowerCase()} who confirmed their subscription
             {when === 'later' && at ? `, on ${new Date(at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}. Anyone who
-            had another marketing email very recently is skipped. {when === 'now' ? 'This cannot be undone — send a test first if you have not.' : 'You can cancel it until it starts.'}
+            had another marketing email very recently is skipped. {when === 'now' ? 'This cannot be undone. Send a test first if you have not.' : 'You can cancel it until it starts.'}
           </>
         }
         confirmLabel={when === 'later' ? 'Schedule' : `Send to ${count}`}

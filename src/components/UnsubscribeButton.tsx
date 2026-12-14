@@ -38,7 +38,7 @@ export function UnsubscribeButton({ locale, token }: { locale: Locale; token: st
             type="button"
             onClick={() => void go()}
             disabled={state === 'sending'}
-            className="bg-ink px-7 py-3.5 label text-paper hover:opacity-90 disabled:opacity-50"
+            className="rounded-xl bg-ink px-7 py-3.5 label text-paper hover:opacity-90 disabled:opacity-50"
           >
             {state === 'sending' ? t('news.unsubscribing') : t('news.unsubscribeButton')}
           </button>

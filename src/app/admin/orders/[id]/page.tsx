@@ -22,7 +22,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   if (!full) notFound()
   const { order: o, items, payment } = full
   const addr = o.shippingAddress as { line1?: string; line2?: string | null; city?: string; postalCode?: string; locker?: string | null } | null
-  const when = (d: Date | null) => (d ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Nicosia' }) : '—')
+  const when = (d: Date | null) => (d ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Nicosia' }) : 'Not yet')
   const money = (c: number) => formatMoney(c, 'en', o.currency)
 
   return (

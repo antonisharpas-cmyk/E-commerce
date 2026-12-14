@@ -350,7 +350,7 @@ function PriceMenu({
               <input value={to} onChange={(e) => setTo(e.target.value)} inputMode="decimal" className="mt-1 w-full border border-line px-2.5 py-2 text-sm text-ink outline-none focus:border-ink" />
             </label>
           </div>
-          <p className="text-xs text-muted">The price a customer pays today — the sale price when there is one.</p>
+          <p className="text-xs text-muted">The price a customer pays today: the sale price when there is one.</p>
           {error && <p role="alert" className="text-xs text-sale">{error}</p>}
           <button type="submit" className="rounded-xl w-full border border-ink bg-ink px-4 py-2 label text-paper">
             Apply

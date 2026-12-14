@@ -19,10 +19,11 @@
 
 import { and, desc, eq, inArray, isNotNull } from 'drizzle-orm'
 import { db } from '@/db'
-import { productImages, productViews, products } from '@/db/schema'
+import { productViews, products } from '@/db/schema'
 import { loadActivePromotions, resolvePrices } from './pricing'
 import { tField } from '@/i18n/field'
 import type { Locale } from '@/config/brand'
+import { productThumbnails } from './thumbnails'
 
 export type Viewer = { userId?: string | null; anonymousToken?: string | null }
 
@@ -185,21 +186,10 @@ async function buildCards(
 ): Promise<RecentlyViewedCard[]> {
   if (kept.length === 0) return []
 
-  const [promos, images] = await Promise.all([
+  const [promos, firstImage] = await Promise.all([
     loadActivePromotions(),
-    db
-      .select({
-        productId: productImages.productId,
-        url: productImages.url,
-        position: productImages.position,
-      })
-      .from(productImages)
-      .where(inArray(productImages.productId, kept.map((k) => k.id)))
-      .orderBy(productImages.position),
+    productThumbnails(kept.map((k) => k.id)),
   ])
-
-  const firstImage = new Map<string, string>()
-  for (const img of images) if (!firstImage.has(img.productId)) firstImage.set(img.productId, img.url)
 
   /* Price at product level: this strip shows a "from" price, not a variant. */
   const prices = await resolvePrices(

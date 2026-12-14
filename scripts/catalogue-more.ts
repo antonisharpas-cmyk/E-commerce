@@ -53,8 +53,8 @@ const WORDS: Record<string, { summary: T; description: T }> = {
     summary: { en: 'Cotton, relaxed fit', el: 'Βαμβάκι, άνετη γραμμή', ru: 'Хлопок, свободный крой' },
     description: {
       en: '{name} cut relaxed through the body, with a soft collar, real horn-effect buttons and a curved hem that works tucked or untucked.',
-      el: 'Το {name} σε άνετη γραμμή, με μαλακό γιακά και στρογγυλεμένο τελείωμα — μέσα ή έξω από το παντελόνι.',
-      ru: '{name} свободного кроя с мягким воротником и закруглённым низом — носите навыпуск или заправленной.',
+      el: 'Το {name} σε άνετη γραμμή, με μαλακό γιακά και στρογγυλεμένο τελείωμα. Μέσα ή έξω από το παντελόνι.',
+      ru: '{name} свободного кроя с мягким воротником и закруглённым низом. Носите навыпуск или заправленной.',
     },
   },
   hoodies: {
@@ -76,9 +76,9 @@ const WORDS: Record<string, { summary: T; description: T }> = {
   jackets: {
     summary: { en: 'Light layer, all year', el: 'Ελαφρύ πανωφόρι για όλο τον χρόνο', ru: 'Лёгкий слой на весь год' },
     description: {
-      en: '{name} — the layer for Cyprus evenings and the in-between months. Clean lines, useful pockets, easy over a tee or a knit.',
-      el: 'Το {name} — για τα βράδια της Κύπρου και τους ενδιάμεσους μήνες. Καθαρές γραμμές, πρακτικές τσέπες.',
-      ru: '{name} — для кипрских вечеров и межсезонья. Чистые линии и удобные карманы.',
+      en: '{name}, the layer for Cyprus evenings and the in-between months. Clean lines, useful pockets, easy over a tee or a knit.',
+      el: 'Το {name}, για τα βράδια της Κύπρου και τους ενδιάμεσους μήνες. Καθαρές γραμμές, πρακτικές τσέπες.',
+      ru: '{name}, для кипрских вечеров и межсезонья. Чистые линии и удобные карманы.',
     },
   },
   trousers: {
@@ -100,17 +100,17 @@ const WORDS: Record<string, { summary: T; description: T }> = {
   accessories: {
     summary: { en: 'Everyday essential', el: 'Καθημερινό απαραίτητο', ru: 'На каждый день' },
     description: {
-      en: '{name} — the small thing you reach for every day, made to last.',
-      el: 'Το {name} — το μικρό που χρειάζεστε κάθε μέρα, φτιαγμένο να κρατά.',
-      ru: '{name} — мелочь, к которой тянется рука каждый день. Сделано на годы.',
+      en: '{name}, the small thing you reach for every day, made to last.',
+      el: 'Το {name}, το μικρό που χρειάζεστε κάθε μέρα, φτιαγμένο να κρατά.',
+      ru: '{name}, мелочь, к которой тянется рука каждый день. Сделано на годы.',
     },
   },
   tops: {
     summary: { en: 'Stretch rib, close fit', el: 'Ελαστικό ριμπ, εφαρμοστό', ru: 'Эластичный рубчик, по фигуре' },
     description: {
-      en: '{name} in a soft stretch rib that moves with you — close-fitting, opaque and easy to layer.',
-      el: 'Το {name} από μαλακό ελαστικό ριμπ που κινείται μαζί σας — εφαρμοστό και αδιαφανές.',
-      ru: '{name} из мягкого эластичного рубчика — облегает, не просвечивает, легко сочетается.',
+      en: '{name} in a soft stretch rib that moves with you. Close-fitting, opaque and easy to layer.',
+      el: 'Το {name} από μαλακό ελαστικό ριμπ που κινείται μαζί σας. Εφαρμοστό και αδιαφανές.',
+      ru: '{name} из мягкого эластичного рубчика. Облегает, не просвечивает, легко сочетается.',
     },
   },
   leggings: {
@@ -124,9 +124,9 @@ const WORDS: Record<string, { summary: T; description: T }> = {
   dresses: {
     summary: { en: 'Fluid, midi length', el: 'Ρευστό, μίντι', ru: 'Струящееся, миди' },
     description: {
-      en: '{name} — fluid, midi length and easy to wear from day to evening.',
-      el: 'Το {name} — ρευστό, σε μίντι μήκος, από το πρωί ως το βράδυ.',
-      ru: '{name} — струящееся, длины миди, с утра до вечера.',
+      en: '{name}, fluid, midi length and easy to wear from day to evening.',
+      el: 'Το {name}, ρευστό, σε μίντι μήκος, από το πρωί ως το βράδυ.',
+      ru: '{name}, струящееся, длины миди, с утра до вечера.',
     },
   },
   shoes: {
@@ -134,7 +134,7 @@ const WORDS: Record<string, { summary: T; description: T }> = {
     description: {
       en: '{name} with a cushioned insole and a grippy rubber sole, built for walking the whole city.',
       el: 'Το {name} με μαλακό πάτο και λαστιχένια σόλα με κράτημα, για περπάτημα όλη μέρα.',
-      ru: '{name} с мягкой стелькой и цепкой резиновой подошвой — для прогулок по всему городу.',
+      ru: '{name} с мягкой стелькой и цепкой резиновой подошвой. Для прогулок по всему городу.',
     },
   },
 }
@@ -270,9 +270,9 @@ export type MoreProduct = {
 }
 
 const APPAREL_GUIDE: T = {
-  en: 'Chest, cm — XS 86 · S 92 · M 98 · L 104 · XL 112 · XXL 120. Between sizes? Take the larger for a relaxed fit.',
-  el: 'Στήθος, εκ. — XS 86 · S 92 · M 98 · L 104 · XL 112 · XXL 120. Ανάμεσα σε δύο; Πάρτε το μεγαλύτερο.',
-  ru: 'Грудь, см — XS 86 · S 92 · M 98 · L 104 · XL 112 · XXL 120. Между размерами — берите больший.',
+  en: 'Chest (cm): XS 86 · S 92 · M 98 · L 104 · XL 112 · XXL 120. Between sizes? Take the larger for a relaxed fit.',
+  el: 'Στήθος (εκ.): XS 86 · S 92 · M 98 · L 104 · XL 112 · XXL 120. Ανάμεσα σε δύο; Πάρτε το μεγαλύτερο.',
+  ru: 'Грудь (см): XS 86 · S 92 · M 98 · L 104 · XL 112 · XXL 120. Между размерами? Берите больший.',
 }
 
 export const MORE: MoreProduct[] = LINES.map(([parent, category, slug, kind, [en, el, ru], price, sale, colourKeys]) => {

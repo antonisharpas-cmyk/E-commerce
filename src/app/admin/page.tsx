@@ -54,7 +54,7 @@ export default async function AdminOverviewPage() {
 
   return (
     <>
-      <PageHead title={`Good to see you, ${user.firstName}`} sub="Today, stock, and what needs you — in that order." />
+      <PageHead title={`Good to see you, ${user.firstName}`} sub="Today, stock, and what needs you, in that order." />
 
       <Group title="Today">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -208,7 +208,7 @@ export default async function AdminOverviewPage() {
 
       <p className="mt-8 max-w-2xl text-xs leading-relaxed text-muted">
         Stock held in a bag is returned to the shelf automatically after {Math.round(settings.reservation_ttl_seconds / 60)} minutes if
-        the customer does not check out. You cannot set a size below the number currently held — those units are already
+        the customer does not check out. You cannot set a size below the number currently held: those units are already
         promised.
       </p>
     </>

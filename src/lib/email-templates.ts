@@ -108,8 +108,8 @@ export const VARIABLES: Record<string, VarDef> = {
     block: 'items',
   },
   order_url: { label: 'Link to the order', sample: 'https://atelier.example/en/account/orders/SF-7K2M9QX4' },
-  tracking_number: { label: 'Courier tracking number — left out when there is none', sample: 'CY123456789' },
-  tracking_url: { label: 'Courier tracking link — left out when there is none', sample: 'https://courier.example/track/CY123456789' },
+  tracking_number: { label: 'Courier tracking number (left out when there is none)', sample: 'CY123456789' },
+  tracking_url: { label: 'Courier tracking link (left out when there is none)', sample: 'https://courier.example/track/CY123456789' },
   delivery_estimate: { label: 'Estimated delivery, when known', sample: '2–4 working days' },
   pickup_address: { label: 'Store address for collection', sample: 'Larnaca store' },
   opening_hours: { label: 'Store opening hours', sample: BRAND.contact.openingHours },
@@ -119,7 +119,7 @@ export const VARIABLES: Record<string, VarDef> = {
     label: 'The whole conversation',
     sample: [
       { from: 'You', at: '12:53', text: 'Is the legging true to size?', customer: true },
-      { from: 'Atelier Customer Service', at: '12:55', text: 'Yes — if you are between sizes, go down one.', customer: false },
+      { from: 'Atelier Customer Service', at: '12:55', text: 'Yes, if you are between sizes, go down one.', customer: false },
     ],
     block: 'transcript',
   },
@@ -172,15 +172,15 @@ export const TEMPLATES: TemplateDef[] = [
     words: {
       en: {
         subject: '{{code}} is your Atelier verification code',
-        body: 'Your verification code is\n\n{{code}}\n\nEnter it to finish creating your account. It expires in {{minutes}} minutes.\n\nIf you did not try to create an account, you can ignore this email — nothing has been created.',
+        body: 'Your verification code is\n\n{{code}}\n\nEnter it to finish creating your account. It expires in {{minutes}} minutes.\n\nIf you did not try to create an account, you can ignore this email. Nothing has been created.',
       },
       el: {
         subject: '{{code}}: ο κωδικός επιβεβαίωσης για το Atelier',
         body: 'Ο κωδικός επιβεβαίωσής σου είναι\n\n{{code}}\n\nΒάλε τον για να ολοκληρώσεις τη δημιουργία λογαριασμού. Λήγει σε {{minutes}} λεπτά.\n\nΑν δεν προσπάθησες να δημιουργήσεις λογαριασμό, αγνόησε αυτό το email — δεν δημιουργήθηκε τίποτα.',
       },
       ru: {
-        subject: '{{code}} — ваш код подтверждения Atelier',
-        body: 'Ваш код подтверждения\n\n{{code}}\n\nВведите его, чтобы завершить создание аккаунта. Код действует {{minutes}} минут.\n\nЕсли вы не создавали аккаунт, просто проигнорируйте это письмо — ничего создано не было.',
+        subject: 'Ваш код подтверждения Atelier: {{code}}',
+        body: 'Ваш код подтверждения\n\n{{code}}\n\nВведите его, чтобы завершить создание аккаунта. Код действует {{minutes}} минут.\n\nЕсли вы не создавали аккаунт, просто проигнорируйте это письмо. Ничего создано не было.',
       },
     },
   },
@@ -197,17 +197,17 @@ export const TEMPLATES: TemplateDef[] = [
     words: {
       en: {
         subject: 'Your Atelier account',
-        body: 'Hi {{customer_name}},\n\nSomeone — probably you — just tried to create an Atelier account with this email address. You already have one, so nothing new was created.\n\nIf it was you, simply sign in. If it wasn’t, you can ignore this email; your account is unchanged.',
+        body: 'Hi {{customer_name}},\n\nSomeone, probably you, just tried to create an Atelier account with this email address. You already have one, so nothing new was created.\n\nIf it was you, simply sign in. If it wasn’t, you can ignore this email; your account is unchanged.',
         cta: 'Sign in',
       },
       el: {
         subject: 'Ο λογαριασμός σου στο Atelier',
-        body: 'Γεια σου {{customer_name}},\n\nΚάποιος — μάλλον εσύ — προσπάθησε να δημιουργήσει λογαριασμό Atelier με αυτό το email. Έχεις ήδη λογαριασμό, οπότε δεν δημιουργήθηκε νέος.\n\nΑν ήσουν εσύ, απλώς συνδέσου. Αν όχι, αγνόησε αυτό το email· ο λογαριασμός σου δεν άλλαξε.',
+        body: 'Γεια σου {{customer_name}},\n\nΚάποιος, μάλλον εσύ, προσπάθησε να δημιουργήσει λογαριασμό Atelier με αυτό το email. Έχεις ήδη λογαριασμό, οπότε δεν δημιουργήθηκε νέος.\n\nΑν ήσουν εσύ, απλώς συνδέσου. Αν όχι, αγνόησε αυτό το email· ο λογαριασμός σου δεν άλλαξε.',
         cta: 'Σύνδεση',
       },
       ru: {
         subject: 'Ваш аккаунт Atelier',
-        body: 'Здравствуйте, {{customer_name}}!\n\nКто-то — скорее всего вы — попытался создать аккаунт Atelier с этим адресом. Аккаунт у вас уже есть, поэтому новый не создан.\n\nЕсли это были вы, просто войдите. Если нет — проигнорируйте письмо, ваш аккаунт не изменился.',
+        body: 'Здравствуйте, {{customer_name}}!\n\nКто-то, скорее всего вы, попытался создать аккаунт Atelier с этим адресом. Аккаунт у вас уже есть, поэтому новый не создан.\n\nЕсли это были вы, просто войдите. Если нет, проигнорируйте письмо, ваш аккаунт не изменился.',
         cta: 'Войти',
       },
     },
@@ -230,7 +230,7 @@ export const TEMPLATES: TemplateDef[] = [
         body: 'Γεια σου {{customer_name}},\n\nΟ κωδικός για να επιβεβαιώσεις αυτό το email είναι\n\n{{code}}\n\nΛήγει σε {{minutes}} λεπτά. Μέχρι να τον βάλεις, ο λογαριασμός σου κρατά το τωρινό email.\n\nΑν δεν το ζήτησες, αγνόησε αυτό το email — δεν αλλάζει τίποτα.',
       },
       ru: {
-        subject: '{{code}} — ваш код подтверждения Atelier',
+        subject: 'Ваш код подтверждения Atelier: {{code}}',
         body: 'Здравствуйте, {{customer_name}}!\n\nКод для подтверждения этого адреса\n\n{{code}}\n\nОн действует {{minutes}} минут. Пока вы его не введёте, в аккаунте остаётся прежний адрес.\n\nЕсли вы этого не запрашивали, проигнорируйте письмо — ничего не изменится.',
       },
     },
@@ -254,7 +254,7 @@ export const TEMPLATES: TemplateDef[] = [
       },
       ru: {
         subject: 'Сброс пароля Atelier',
-        body: 'Код для сброса пароля\n\n{{code}}\n\nОн действует {{minutes}} минут и может быть использован один раз.\n\nЕсли вы не запрашивали сброс, проигнорируйте письмо — пароль останется прежним.',
+        body: 'Код для сброса пароля\n\n{{code}}\n\nОн действует {{minutes}} минут и может быть использован один раз.\n\nЕсли вы не запрашивали сброс, проигнорируйте письмо. Пароль останется прежним.',
       },
     },
   },
@@ -280,7 +280,7 @@ export const TEMPLATES: TemplateDef[] = [
       },
       ru: {
         subject: 'Пароль Atelier изменён',
-        body: 'Здравствуйте, {{customer_name}}!\n\nПароль вашего аккаунта Atelier только что изменён, на всех других устройствах выполнен выход.\n\nЕсли это были вы, ничего делать не нужно. Если нет — немедленно свяжитесь с нами.',
+        body: 'Здравствуйте, {{customer_name}}!\n\nПароль вашего аккаунта Atelier только что изменён, на всех других устройствах выполнен выход.\n\nЕсли это были вы, ничего делать не нужно. Если нет, немедленно свяжитесь с нами.',
         cta: 'Связаться с нами',
       },
     },
@@ -297,17 +297,17 @@ export const TEMPLATES: TemplateDef[] = [
     words: {
       en: {
         subject: 'Welcome to Atelier',
-        body: 'Hi {{customer_name}},\n\nWelcome to Atelier. Your account is ready — your bag, your details and any conversation with Customer Service are now in one place.\n\n{{newsletter_note}}\n\nWe’re glad you’re here.',
+        body: 'Hi {{customer_name}},\n\nWelcome to Atelier. Your account is ready. Your bag, your details and any conversation with Customer Service are now in one place.\n\n{{newsletter_note}}\n\nWe’re glad you’re here.',
         cta: 'Shop now',
       },
       el: {
         subject: 'Καλώς ήρθες στο Atelier',
-        body: 'Γεια σου {{customer_name}},\n\nΚαλώς ήρθες στο Atelier. Ο λογαριασμός σου είναι έτοιμος — η τσάντα σου, τα στοιχεία σου και οι συνομιλίες με την Εξυπηρέτηση Πελατών είναι πλέον σε ένα μέρος.\n\n{{newsletter_note}}\n\nΧαιρόμαστε που είσαι εδώ.',
+        body: 'Γεια σου {{customer_name}},\n\nΚαλώς ήρθες στο Atelier. Ο λογαριασμός σου είναι έτοιμος. Η τσάντα σου, τα στοιχεία σου και οι συνομιλίες με την Εξυπηρέτηση Πελατών είναι πλέον σε ένα μέρος.\n\n{{newsletter_note}}\n\nΧαιρόμαστε που είσαι εδώ.',
         cta: 'Αγόρασε τώρα',
       },
       ru: {
         subject: 'Добро пожаловать в Atelier',
-        body: 'Здравствуйте, {{customer_name}}!\n\nДобро пожаловать в Atelier. Ваш аккаунт готов — корзина, данные и переписка со службой поддержки теперь в одном месте.\n\n{{newsletter_note}}\n\nМы рады, что вы с нами.',
+        body: 'Здравствуйте, {{customer_name}}!\n\nДобро пожаловать в Atelier. Ваш аккаунт готов: корзина, данные и переписка со службой поддержки теперь в одном месте.\n\n{{newsletter_note}}\n\nМы рады, что вы с нами.',
         cta: 'За покупками',
       },
     },
@@ -327,17 +327,17 @@ export const TEMPLATES: TemplateDef[] = [
     words: {
       en: {
         subject: 'Confirm your Atelier subscription',
-        body: 'Hi {{customer_name}},\n\nPlease confirm you want emails about new arrivals and selected offers.\n\nIf this wasn’t you, ignore this email — you won’t be added.',
+        body: 'Hi {{customer_name}},\n\nPlease confirm you want emails about new arrivals and selected offers.\n\nIf this wasn’t you, ignore this email. You won’t be added.',
         cta: 'Confirm my subscription',
       },
       el: {
         subject: 'Επιβεβαίωσε την εγγραφή σου στο Atelier',
-        body: 'Γεια σου {{customer_name}},\n\nΕπιβεβαίωσε ότι θέλεις να λαμβάνεις email για νέες αφίξεις και επιλεγμένες προσφορές.\n\nΑν δεν ήσουν εσύ, αγνόησε αυτό το email — δεν θα προστεθείς.',
+        body: 'Γεια σου {{customer_name}},\n\nΕπιβεβαίωσε ότι θέλεις να λαμβάνεις email για νέες αφίξεις και επιλεγμένες προσφορές.\n\nΑν δεν ήσουν εσύ, αγνόησε αυτό το email. Δεν θα προστεθείς.',
         cta: 'Επιβεβαίωση εγγραφής',
       },
       ru: {
         subject: 'Подтвердите подписку на Atelier',
-        body: 'Здравствуйте, {{customer_name}}!\n\nПодтвердите, что хотите получать письма о новинках и избранных предложениях.\n\nЕсли это были не вы, просто проигнорируйте письмо — вас не добавят.',
+        body: 'Здравствуйте, {{customer_name}}!\n\nПодтвердите, что хотите получать письма о новинках и избранных предложениях.\n\nЕсли это были не вы, просто проигнорируйте письмо. Вас не добавят.',
         cta: 'Подтвердить подписку',
       },
     },
@@ -402,7 +402,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     key: 'abandoned_bag_followup',
-    name: 'Abandoned bag — follow-up',
+    name: 'Abandoned bag, follow-up',
     category: 'marketing',
     required: false,
     defaultEnabled: false,
@@ -414,17 +414,17 @@ export const TEMPLATES: TemplateDef[] = [
     words: {
       en: {
         subject: 'Still thinking about it?',
-        body: 'Hi {{customer_name}},\n\nYour pieces are still in your bag — but popular sizes don’t always wait.\n\n{{bag_items}}',
+        body: 'Hi {{customer_name}},\n\nYour pieces are still in your bag, but popular sizes don’t always wait.\n\n{{bag_items}}',
         cta: 'Return to my bag',
       },
       el: {
         subject: 'Το σκέφτεσαι ακόμα;',
-        body: 'Γεια σου {{customer_name}},\n\nΤα κομμάτια σου είναι ακόμα στην τσάντα — αλλά τα δημοφιλή μεγέθη δεν περιμένουν πάντα.\n\n{{bag_items}}',
+        body: 'Γεια σου {{customer_name}},\n\nΤα κομμάτια σου είναι ακόμα στην τσάντα, αλλά τα δημοφιλή μεγέθη δεν περιμένουν πάντα.\n\n{{bag_items}}',
         cta: 'Επιστροφή στην τσάντα',
       },
       ru: {
         subject: 'Всё ещё думаете?',
-        body: 'Здравствуйте, {{customer_name}}!\n\nВаши вещи всё ещё в корзине — но популярные размеры не всегда ждут.\n\n{{bag_items}}',
+        body: 'Здравствуйте, {{customer_name}}!\n\nВаши вещи всё ещё в корзине, но популярные размеры не всегда ждут.\n\n{{bag_items}}',
         cta: 'Вернуться в корзину',
       },
     },
@@ -440,9 +440,9 @@ export const TEMPLATES: TemplateDef[] = [
     variables: ['customer_name', 'product', 'product_name', 'product_url'],
     note: 'Ready for “Notify me when available”; nothing sends until that button exists on product pages.',
     words: {
-      en: { subject: 'It’s back: {{product_name}}', body: 'Good news — the piece you asked about is available again.\n\n{{product}}', cta: 'Shop now' },
-      el: { subject: 'Επέστρεψε: {{product_name}}', body: 'Καλά νέα — το κομμάτι που ζήτησες είναι ξανά διαθέσιμο.\n\n{{product}}', cta: 'Αγόρασε τώρα' },
-      ru: { subject: 'Снова в наличии: {{product_name}}', body: 'Хорошие новости — вещь, о которой вы спрашивали, снова в наличии.\n\n{{product}}', cta: 'Купить' },
+      en: { subject: 'It’s back: {{product_name}}', body: 'Good news! The piece you asked about is available again.\n\n{{product}}', cta: 'Shop now' },
+      el: { subject: 'Επέστρεψε: {{product_name}}', body: 'Καλά νέα! Το κομμάτι που ζήτησες είναι ξανά διαθέσιμο.\n\n{{product}}', cta: 'Αγόρασε τώρα' },
+      ru: { subject: 'Снова в наличии: {{product_name}}', body: 'Хорошие новости! Вещь, о которой вы спрашивали, снова в наличии.\n\n{{product}}', cta: 'Купить' },
     },
   },
   {
@@ -469,7 +469,7 @@ export const TEMPLATES: TemplateDef[] = [
       },
       ru: {
         subject: 'Как вам заказ Atelier?',
-        body: 'Здравствуйте, {{customer_name}}!\n\nВаш заказ {{order_number}} пришёл несколько дней назад. Надеемся, всё подошло.\n\nЕсли что-то не так, ответьте на это письмо — мы всё решим.',
+        body: 'Здравствуйте, {{customer_name}}!\n\nВаш заказ {{order_number}} пришёл несколько дней назад. Надеемся, всё подошло.\n\nЕсли что-то не так, ответьте на это письмо. Мы всё решим.',
         cta: 'Мой заказ',
       },
     },
@@ -551,10 +551,10 @@ function orderTemplates(): TemplateDef[] {
       ru: { subject: 'Оплата заказа {{order_number}} получена', body: 'Мы получили оплату {{order_total}} за заказ {{order_number}} и готовим его.', cta: view.ru },
     }),
     base('order_confirmed', 'Order confirmed', 'Store confirms the order', ['delivery_estimate'], {
-      en: { subject: 'Order {{order_number}} confirmed', body: 'Good news, {{customer_name}} — we’ve confirmed your order {{order_number}}.\n\nEstimated delivery: {{delivery_estimate}}', cta: view.en },
-      el: { subject: 'Η παραγγελία {{order_number}} επιβεβαιώθηκε', body: 'Καλά νέα, {{customer_name}} — επιβεβαιώσαμε την παραγγελία σου {{order_number}}.\n\nΕκτιμώμενη παράδοση: {{delivery_estimate}}', cta: view.el },
-      ru: { subject: 'Заказ {{order_number}} подтверждён', body: 'Хорошие новости, {{customer_name}} — ваш заказ {{order_number}} подтверждён.\n\nОриентировочная доставка: {{delivery_estimate}}', cta: view.ru },
-    }, { note: `${ORDER_NOTE} Skipped when the payment email went out moments before — they would say the same thing.` }),
+      en: { subject: 'Order {{order_number}} confirmed', body: 'Good news, {{customer_name}}! We’ve confirmed your order {{order_number}}.\n\nEstimated delivery: {{delivery_estimate}}', cta: view.en },
+      el: { subject: 'Η παραγγελία {{order_number}} επιβεβαιώθηκε', body: 'Καλά νέα, {{customer_name}}! Επιβεβαιώσαμε την παραγγελία σου {{order_number}}.\n\nΕκτιμώμενη παράδοση: {{delivery_estimate}}', cta: view.el },
+      ru: { subject: 'Заказ {{order_number}} подтверждён', body: 'Хорошие новости, {{customer_name}}! Ваш заказ {{order_number}} подтверждён.\n\nОриентировочная доставка: {{delivery_estimate}}', cta: view.ru },
+    }, { note: `${ORDER_NOTE} Skipped when the payment email went out moments before. They would say the same thing.` }),
     base('order_preparing', 'Preparing', 'Status → preparing', [], {
       en: { subject: 'We’re preparing order {{order_number}}', body: 'Your order {{order_number}} is being picked and packed.', cta: view.en },
       el: { subject: 'Ετοιμάζουμε την παραγγελία {{order_number}}', body: 'Η παραγγελία σου {{order_number}} συσκευάζεται.', cta: view.el },
@@ -573,7 +573,7 @@ function orderTemplates(): TemplateDef[] {
     base('order_delivered', 'Delivered', 'Status → delivered', [], {
       en: { subject: 'Order {{order_number}} delivered', body: 'Your order {{order_number}} has been delivered. Something not right? Reply to this email and we’ll sort it.', cta: view.en },
       el: { subject: 'Η παραγγελία {{order_number}} παραδόθηκε', body: 'Η παραγγελία σου {{order_number}} παραδόθηκε. Κάτι δεν είναι σωστό; Απάντησε σε αυτό το email και θα το λύσουμε.', cta: view.el },
-      ru: { subject: 'Заказ {{order_number}} доставлен', body: 'Ваш заказ {{order_number}} доставлен. Что-то не так? Ответьте на это письмо — мы разберёмся.', cta: view.ru },
+      ru: { subject: 'Заказ {{order_number}} доставлен', body: 'Ваш заказ {{order_number}} доставлен. Что-то не так? Ответьте на это письмо, и мы разберёмся.', cta: view.ru },
     }),
     base('order_completed', 'Completed', 'Order completed', [], {
       en: { subject: 'Thank you for your order {{order_number}}', body: 'Your order {{order_number}} is complete. Thank you for shopping with Atelier.', cta: view.en },
@@ -705,7 +705,7 @@ function blockHtml(kind: VarDef['block'], value: VarValue, base: string): string
 
 function blockText(kind: VarDef['block'], value: VarValue): string {
   if (kind === 'items' && Array.isArray(value)) {
-    return (value as Item[]).map((it) => `${it.name}${it.detail ? ` (${it.detail})` : ''} × ${it.quantity} — ${it.price}`).join('\n')
+    return (value as Item[]).map((it) => `${it.name}${it.detail ? ` (${it.detail})` : ''} × ${it.quantity}, ${it.price}`).join('\n')
   }
   if (kind === 'transcript' && Array.isArray(value)) {
     return (value as TranscriptLine[]).map((l) => `${l.from} · ${l.at}\n${l.text}`).join('\n\n')
@@ -792,7 +792,7 @@ export function render(
     textParts.push(`${ctaLabel}: ${ctaHref}`)
   }
 
-  const footerText = opts.footer?.text ? `\n\n—\n${opts.footer.text}` : `\n\n—\n${BRAND.name}`
+  const footerText = opts.footer?.text ? `\n\n${opts.footer.text}` : `\n\n${BRAND.name}`
   return {
     subject,
     text: `${textParts.join('\n\n')}${footerText}\n`,

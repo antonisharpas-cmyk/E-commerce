@@ -261,7 +261,7 @@ export function AddToBag({
         type="button"
         onClick={add}
         disabled={busy || pending || !anyInStock}
-        className="mt-7 w-full bg-ink px-6 py-4 label text-paper transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
+        className="rounded-xl mt-7 w-full bg-ink px-6 py-4 label text-paper transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {!anyInStock
           ? t('pdp.soldOut')

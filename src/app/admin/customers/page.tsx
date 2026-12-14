@@ -26,7 +26,7 @@ const TABS: { value: CustomerView; label: string }[] = [
 ]
 
 const when = (d: Date | null) =>
-  d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Nicosia' }) : '—'
+  d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Nicosia' }) : 'Not yet'
 
 export default async function AdminCustomersPage({ searchParams }: { searchParams: Promise<SP> }) {
   await guardAdmin('/admin/customers')
@@ -94,7 +94,7 @@ export default async function AdminCustomersPage({ searchParams }: { searchParam
                 <tr key={c.id} className="hover:bg-paper-2">
                   <td className="px-4 py-3">
                     <Link href={`/admin/customers/${c.id}`} className="font-medium underline-offset-4 hover:underline">
-                      {c.name || '—'}
+                      {c.name || 'No name'}
                     </Link>
                   </td>
                   <td className="px-4 py-3">{c.email}</td>

@@ -24,9 +24,9 @@ export const MATERIALS: Record<string, { label: T; care: T }> = {
   linen: {
     label: { en: 'Linen', el: 'Λινό', ru: 'Лён' },
     care: {
-      en: 'Machine wash at 30°C on a gentle cycle. Dry flat or on a hanger. Iron while slightly damp — the soft creases are part of linen.',
-      el: 'Πλύσιμο στους 30°C σε ήπιο πρόγραμμα. Στέγνωμα απλωμένο ή σε κρεμάστρα. Σιδέρωμα ελαφρώς νωπό — οι απαλές τσακίσεις είναι μέρος του λινού.',
-      ru: 'Деликатная стирка при 30°C. Сушить в расправленном виде или на вешалке. Гладить слегка влажным — мягкие заломы естественны для льна.',
+      en: 'Machine wash at 30°C on a gentle cycle. Dry flat or on a hanger. Iron while slightly damp; the soft creases are part of linen.',
+      el: 'Πλύσιμο στους 30°C σε ήπιο πρόγραμμα. Στέγνωμα απλωμένο ή σε κρεμάστρα. Σιδέρωμα ελαφρώς νωπό, οι απαλές τσακίσεις είναι μέρος του λινού.',
+      ru: 'Деликатная стирка при 30°C. Сушить в расправленном виде или на вешалке. Гладить слегка влажным, мягкие заломы естественны для льна.',
     },
   },
   denim: {
@@ -40,7 +40,7 @@ export const MATERIALS: Record<string, { label: T; care: T }> = {
   wool: {
     label: { en: 'Wool', el: 'Μαλλί', ru: 'Шерсть' },
     care: {
-      en: 'Hand wash cold or use the wool cycle. Dry flat, away from direct heat. Air between wears — wool refreshes itself.',
+      en: 'Hand wash cold or use the wool cycle. Dry flat, away from direct heat. Air between wears: wool refreshes itself.',
       el: 'Πλύσιμο στο χέρι σε κρύο νερό ή σε πρόγραμμα για μάλλινα. Στέγνωμα απλωμένο, μακριά από πηγές θερμότητας. Αερίστε το ανάμεσα στις χρήσεις.',
       ru: 'Ручная стирка в холодной воде или режим «шерсть». Сушить в расправленном виде вдали от тепла. Проветривайте между носками.',
     },
@@ -48,17 +48,17 @@ export const MATERIALS: Record<string, { label: T; care: T }> = {
   fleece: {
     label: { en: 'Fleece', el: 'Φλις', ru: 'Флис' },
     care: {
-      en: 'Machine wash at 30°C inside out. Do not tumble dry, bleach or use fabric softener — it flattens the brushed back.',
-      el: 'Πλύσιμο στους 30°C ανάποδα. Όχι στεγνωτήριο, χλωρίνη ή μαλακτικό — πατικώνουν το χνουδωτό εσωτερικό.',
-      ru: 'Стирка при 30°C наизнанку. Не сушить в барабане, без отбеливателя и кондиционера — они сминают начёс.',
+      en: 'Machine wash at 30°C inside out. Do not tumble dry, bleach or use fabric softener. It flattens the brushed back.',
+      el: 'Πλύσιμο στους 30°C ανάποδα. Όχι στεγνωτήριο, χλωρίνη ή μαλακτικό. Πατικώνουν το χνουδωτό εσωτερικό.',
+      ru: 'Стирка при 30°C наизнанку. Не сушить в барабане, без отбеливателя и кондиционера. Они сминают начёс.',
     },
   },
   technical: {
     label: { en: 'Technical', el: 'Τεχνικό ύφασμα', ru: 'Технический материал' },
     care: {
-      en: 'Machine wash at 30°C. No fabric softener — it blocks the stretch and the sweat-wicking. Line dry; it is dry within hours.',
-      el: 'Πλύσιμο στους 30°C. Χωρίς μαλακτικό — εμποδίζει την ελαστικότητα και την απορρόφηση του ιδρώτα. Στέγνωμα σε σκοινί, στεγνώνει σε λίγες ώρες.',
-      ru: 'Стирка при 30°C. Без кондиционера — он мешает эластичности и отводу влаги. Сушить на верёвке, высыхает за несколько часов.',
+      en: 'Machine wash at 30°C. No fabric softener, as it blocks the stretch and the sweat-wicking. Line dry; it is dry within hours.',
+      el: 'Πλύσιμο στους 30°C. Χωρίς μαλακτικό, εμποδίζει την ελαστικότητα και την απορρόφηση του ιδρώτα. Στέγνωμα σε σκοινί, στεγνώνει σε λίγες ώρες.',
+      ru: 'Стирка при 30°C. Без кондиционера, он мешает эластичности и отводу влаги. Сушить на верёвке, высыхает за несколько часов.',
     },
   },
   satin: {
@@ -252,16 +252,16 @@ const MODEL = {
 
 /** category slug → how it fits (before the model line). */
 const FIT: Record<string, T> = {
-  't-shirts': { en: 'Regular fit with a relaxed shoulder — true to size; size up for a boxier look.', el: 'Κανονική γραμμή με χαλαρό ώμο — αντιστοιχεί στο νούμερο· ένα νούμερο πάνω για πιο φαρδύ look.', ru: 'Свободный крой с мягким плечом — соответствует размеру; берите на размер больше для более объёмного силуэта.' },
-  shirts: { en: 'Relaxed fit through the body with a soft collar — true to size.', el: 'Άνετη γραμμή στο σώμα με μαλακό γιακά — αντιστοιχεί στο νούμερο.', ru: 'Свободный крой по корпусу, мягкий воротник — соответствует размеру.' },
-  hoodies: { en: 'Oversized fit with dropped shoulders — take your usual size for the intended look.', el: 'Oversized γραμμή με πεσμένο ώμο — πάρτε το συνηθισμένο σας νούμερο.', ru: 'Оверсайз со спущенным плечом — берите свой обычный размер.' },
-  sweatshirts: { en: 'Relaxed fit with ribbed cuffs and hem — true to size.', el: 'Άνετη γραμμή με ριμπ μανσέτες και τελείωμα — αντιστοιχεί στο νούμερο.', ru: 'Свободный крой, манжеты и низ на резинке — соответствует размеру.' },
-  jackets: { en: 'Regular fit with room for a hoodie underneath — true to size.', el: 'Κανονική γραμμή με χώρο για φούτερ από μέσα — αντιστοιχεί στο νούμερο.', ru: 'Прямой крой, под него помещается худи — соответствует размеру.' },
-  trousers: { en: 'Mid rise, relaxed through the leg — true to size. Inside leg 81 cm in size M.', el: 'Μεσαίο ύψος μέσης, άνετο πόδι — αντιστοιχεί στο νούμερο. Εσωτερικό μήκος 81 εκ. στο M.', ru: 'Средняя посадка, свободные штанины — соответствует размеру. Длина по внутреннему шву 81 см в размере M.' },
-  shorts: { en: 'Mid rise with an above-the-knee length — true to size.', el: 'Μεσαίο ύψος μέσης, μήκος πάνω από το γόνατο — αντιστοιχεί στο νούμερο.', ru: 'Средняя посадка, длина выше колена — соответствует размеру.' },
-  leggings: { en: 'High rise, second-skin fit with firm support — true to size; size up for a softer hold.', el: 'Ψηλόμεσο, εφαρμοστό με σταθερή στήριξη — αντιστοιχεί στο νούμερο· ένα πάνω για πιο απαλή εφαρμογή.', ru: 'Высокая посадка, облегающий крой с хорошей поддержкой — соответствует размеру; на размер больше для мягкой посадки.' },
-  tops: { en: 'Close fit that moves with you — true to size.', el: 'Εφαρμοστή γραμμή που κινείται μαζί σας — αντιστοιχεί στο νούμερο.', ru: 'Облегающий крой, не сковывает движений — соответствует размеру.' },
-  dresses: { en: 'Skims the body without clinging — true to size. Length 120 cm in size S.', el: 'Αγκαλιάζει το σώμα χωρίς να κολλάει — αντιστοιχεί στο νούμερο. Μήκος 120 εκ. στο S.', ru: 'Свободно облегает фигуру — соответствует размеру. Длина 120 см в размере S.' },
+  't-shirts': { en: 'Regular fit with a relaxed shoulder. True to size; size up for a boxier look.', el: 'Κανονική γραμμή με χαλαρό ώμο. Αντιστοιχεί στο νούμερο· ένα νούμερο πάνω για πιο φαρδύ look.', ru: 'Свободный крой с мягким плечом. Соответствует размеру; берите на размер больше для более объёмного силуэта.' },
+  shirts: { en: 'Relaxed fit through the body with a soft collar. True to size.', el: 'Άνετη γραμμή στο σώμα με μαλακό γιακά. Αντιστοιχεί στο νούμερο.', ru: 'Свободный крой по корпусу, мягкий воротник. Соответствует размеру.' },
+  hoodies: { en: 'Oversized fit with dropped shoulders. Take your usual size for the intended look.', el: 'Oversized γραμμή με πεσμένο ώμο. Πάρτε το συνηθισμένο σας νούμερο.', ru: 'Оверсайз со спущенным плечом, берите свой обычный размер.' },
+  sweatshirts: { en: 'Relaxed fit with ribbed cuffs and hem. True to size.', el: 'Άνετη γραμμή με ριμπ μανσέτες και τελείωμα. Αντιστοιχεί στο νούμερο.', ru: 'Свободный крой, манжеты и низ на резинке. Соответствует размеру.' },
+  jackets: { en: 'Regular fit with room for a hoodie underneath. True to size.', el: 'Κανονική γραμμή με χώρο για φούτερ από μέσα. Αντιστοιχεί στο νούμερο.', ru: 'Прямой крой, под него помещается худи. Соответствует размеру.' },
+  trousers: { en: 'Mid rise, relaxed through the leg. True to size. Inside leg 81 cm in size M.', el: 'Μεσαίο ύψος μέσης, άνετο πόδι. Αντιστοιχεί στο νούμερο. Εσωτερικό μήκος 81 εκ. στο M.', ru: 'Средняя посадка, свободные штанины, соответствует размеру. Длина по внутреннему шву 81 см в размере M.' },
+  shorts: { en: 'Mid rise with an above-the-knee length. True to size.', el: 'Μεσαίο ύψος μέσης, μήκος πάνω από το γόνατο. Αντιστοιχεί στο νούμερο.', ru: 'Средняя посадка, длина выше колена. Соответствует размеру.' },
+  leggings: { en: 'High rise, second-skin fit with firm support. True to size; size up for a softer hold.', el: 'Ψηλόμεσο, εφαρμοστό με σταθερή στήριξη. Αντιστοιχεί στο νούμερο· ένα πάνω για πιο απαλή εφαρμογή.', ru: 'Высокая посадка, облегающий крой с хорошей поддержкой. Соответствует размеру; на размер больше для мягкой посадки.' },
+  tops: { en: 'Close fit that moves with you. True to size.', el: 'Εφαρμοστή γραμμή που κινείται μαζί σας. Αντιστοιχεί στο νούμερο.', ru: 'Облегающий крой, не сковывает движений. Соответствует размеру.' },
+  dresses: { en: 'Skims the body without clinging. True to size. Length 120 cm in size S.', el: 'Αγκαλιάζει το σώμα χωρίς να κολλάει. Αντιστοιχεί στο νούμερο. Μήκος 120 εκ. στο S.', ru: 'Свободно облегает фигуру, соответствует размеру. Длина 120 см в размере S.' },
   shoes: { en: 'True to size. If you are between sizes, take the larger one.', el: 'Αντιστοιχεί στο νούμερο. Αν είστε ανάμεσα σε δύο νούμερα, πάρτε το μεγαλύτερο.', ru: 'Соответствует размеру. Если вы между размерами, берите больший.' },
   accessories: { en: 'One size.', el: 'Ένα μέγεθος.', ru: 'Один размер.' },
 }

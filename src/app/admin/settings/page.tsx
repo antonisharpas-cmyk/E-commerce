@@ -30,7 +30,7 @@ export default async function AdminSettingsPage() {
     <>
       <PageHead
         title="Settings"
-        sub="Saved here, used by the shop straight away — no deploy, no developer."
+        sub="Saved here, used by the shop straight away. No deploy, no developer."
       />
       <SettingsForm initial={settings} />
     </>

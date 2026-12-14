@@ -28,6 +28,7 @@ import {
 import { compareSizes, sortBySize, sortSizes } from './sizes'
 import { MATERIALS } from '../../scripts/product-details'
 import { leadColour, photosForColour } from './photos'
+import { productThumbnails } from './thumbnails'
 import type { ProductQuery } from './validation'
 import type { Locale } from '@/config/brand'
 
@@ -885,13 +886,7 @@ export async function searchSuggestions(
 
   if (rows.length === 0) return []
 
-  const images = await db
-    .select({ productId: productImages.productId, url: productImages.url })
-    .from(productImages)
-    .where(inArray(productImages.productId, rows.map((r) => r.id)))
-    .orderBy(asc(productImages.position))
-  const firstImage = new Map<string, string>()
-  for (const i of images) if (!firstImage.has(i.productId)) firstImage.set(i.productId, i.url)
+  const firstImage = await productThumbnails(rows.map((r) => r.id))
 
   const prices = await resolvePrices(
     rows.map((r) => ({

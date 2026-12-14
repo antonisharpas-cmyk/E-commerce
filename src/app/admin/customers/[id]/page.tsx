@@ -18,7 +18,7 @@ export const metadata = { title: 'Customer' }
 
 const LANG: Record<string, string> = { en: 'English', el: 'Greek', ru: 'Russian' }
 const date = (d: Date | null) =>
-  d ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Nicosia' }) : '—'
+  d ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Nicosia' }) : 'Not yet'
 
 export default async function AdminCustomerPage({
   params,
@@ -119,7 +119,7 @@ export default async function AdminCustomerPage({
                 ['Language', LANG[c.locale] ?? c.locale],
                 ['Last sign-in', date(c.lastLoginAt)],
                 ['Newsletter', c.newsletter === 'SUBSCRIBED' ? 'Subscribed' : c.newsletter === 'PENDING' ? 'Waiting for confirmation' : c.newsletter === 'UNSUBSCRIBED' ? 'Unsubscribed' : 'Not subscribed'],
-                ['Offers by email / SMS', latestConsent ? `${latestConsent.granted ? 'Yes' : 'No'} — ${latestConsent.source}, ${date(latestConsent.createdAt)}` : 'Never asked'],
+                ['Offers by email / SMS', latestConsent ? `${latestConsent.granted ? 'Yes' : 'No'}, ${latestConsent.source}, ${date(latestConsent.createdAt)}` : 'Never asked'],
               ].map(([k, v]) => (
                 <div key={k} className="grid gap-1 px-4 py-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
                   <dt className="text-muted">{k}</dt>

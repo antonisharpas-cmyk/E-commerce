@@ -23,7 +23,7 @@ type SP = Record<string, string | string[] | undefined>
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
 
 const when = (d: Date | null) =>
-  d ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'
+  d ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Not yet'
 
 const STATUS_TABS = [
   { value: '', label: 'Everyone' },
@@ -103,7 +103,7 @@ export default async function SubscribersPage({ searchParams }: { searchParams: 
                 {list.rows.map((r) => (
                   <tr key={r.id}>
                     <td className="px-4 py-3">{r.email}</td>
-                    <td className="px-4 py-3 text-muted">{r.firstName ?? '—'}</td>
+                    <td className="px-4 py-3 text-muted">{r.firstName ?? 'No name'}</td>
                     <td className="px-4 py-3">
                       {r.status === 'SUBSCRIBED' ? (
                         <Pill tone="ok">Confirmed</Pill>

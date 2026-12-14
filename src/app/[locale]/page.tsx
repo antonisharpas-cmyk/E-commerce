@@ -156,7 +156,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   {hero.primaryCtaLabel && hero.primaryCtaHref && (
                     <Link
                       href={`${base}${hero.primaryCtaHref}`}
-                      className="inline-flex items-center bg-paper px-7 py-4 label text-ink transition hover:opacity-90"
+                      className="inline-flex items-center justify-center rounded-xl border border-paper bg-paper px-7 py-4 label text-ink transition hover:-translate-y-px hover:bg-paper/90"
                     >
                       {tr(hero.primaryCtaLabel, locale)}
                     </Link>
@@ -164,7 +164,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   {hero.secondaryCtaLabel && hero.secondaryCtaHref && (
                     <Link
                       href={`${base}${hero.secondaryCtaHref}`}
-                      className="rounded-xl inline-flex items-center border border-paper px-7 py-4 label text-paper transition hover:bg-paper hover:text-ink"
+                      className="inline-flex items-center justify-center rounded-xl border border-paper px-7 py-4 label text-paper backdrop-blur-[2px] transition hover:-translate-y-px hover:bg-paper hover:text-ink"
                     >
                       {tr(hero.secondaryCtaLabel, locale)}
                     </Link>
@@ -187,7 +187,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <p className="label">
               {promo.badgeText
                 ? tr(promo.badgeText, locale)
-                : `${promo.name} — ${
+                : `${promo.name}, ${
                     promo.discountType === 'PERCENTAGE'
                       ? `${promo.discountValue}% off`
                       : `${formatMoney(promo.discountValue, locale)} off`
@@ -284,7 +284,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   <div className="mt-10 flex justify-center">
                     <Link
                       href={`${base}/new`}
-                      className="inline-flex items-center bg-ink px-8 py-4 label text-paper transition hover:opacity-90"
+                      className="rounded-xl inline-flex items-center bg-ink px-8 py-4 label text-paper transition hover:opacity-90"
                     >
                       {t('home.shopNewArrivals')}
                     </Link>

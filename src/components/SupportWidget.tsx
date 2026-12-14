@@ -249,7 +249,7 @@ export function SupportWidget({ locale, brand }: { locale: Locale; brand: string
           ref={launcherRef}
           type="button"
           onClick={() => show()}
-          aria-label={unread ? `${t('support.open')} — ${t('support.newReply')}` : t('support.open')}
+          aria-label={unread ? `${t('support.open')}, ${t('support.newReply')}` : t('support.open')}
           className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-12 items-center gap-2.5 rounded-full bg-ink pl-3.5 pr-3.5 text-paper shadow-lg transition-transform hover:-translate-y-0.5 sm:bottom-6 sm:right-6 sm:pr-5"
           style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
         >
@@ -316,7 +316,7 @@ export function SupportWidget({ locale, brand }: { locale: Locale; brand: string
                     setFieldError({})
                     setTimeout(() => firstField.current?.focus(), 30)
                   }}
-                  className="mt-3 bg-ink px-4 py-2.5 label text-paper hover:opacity-90"
+                  className="rounded-xl mt-3 bg-ink px-4 py-2.5 label text-paper hover:opacity-90"
                 >
                   {t('support.new')}
                 </button>
@@ -428,7 +428,7 @@ export function SupportWidget({ locale, brand }: { locale: Locale; brand: string
                 <button
                   type="submit"
                   disabled={sending}
-                  className="h-11 shrink-0 bg-ink px-4 label text-paper hover:opacity-90 disabled:opacity-50"
+                  className="rounded-xl h-11 shrink-0 bg-ink px-4 label text-paper hover:opacity-90 disabled:opacity-50"
                 >
                   {conversation ? t('support.send') : t('support.start')}
                 </button>

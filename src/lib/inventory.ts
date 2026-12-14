@@ -483,7 +483,7 @@ export async function consumeCartReservations(
 
   if (active.length === 0) {
     throw new InventoryError(
-      'This cart no longer holds any stock — the reservation expired.',
+      'This cart no longer holds any stock. The reservation expired.',
       'RESERVATION_EXPIRED',
     )
   }

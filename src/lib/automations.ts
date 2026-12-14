@@ -330,7 +330,7 @@ export async function scheduleWelcome(userId: string) {
     name: user.firstName,
     locale: user.locale,
     dedupeKey: `welcome:${userId}`,
-    reason: 'Email verified — account created.',
+    reason: 'Email verified, account created.',
   })
 }
 
@@ -342,9 +342,9 @@ async function prepareWelcome(job: Job): Promise<Prepared> {
     .limit(1)
   const locale = asEmailLocale(job.locale)
   const note = {
-    en: 'You’re also on the list for new arrivals — you can unsubscribe from any of those emails.',
-    el: 'Είσαι επίσης στη λίστα για τις νέες αφίξεις — μπορείς να διαγραφείς από οποιοδήποτε από αυτά τα email.',
-    ru: 'Вы также подписаны на новости о новинках — отписаться можно в любом из этих писем.',
+    en: 'You’re also on the list for new arrivals. You can unsubscribe from any of those emails.',
+    el: 'Είσαι επίσης στη λίστα για τις νέες αφίξεις. Μπορείς να διαγραφείς από οποιοδήποτε από αυτά τα email.',
+    ru: 'Вы также подписаны на новости о новинках. Отписаться можно в любом из этих писем.',
   }[locale]
   return { send: { newsletter_note: sub?.status === 'SUBSCRIBED' ? note : '' } }
 }
@@ -418,7 +418,7 @@ async function prepareAbandoned(job: Job, now: Date, followUp: boolean): Promise
   if (cart.updatedAt.getTime() > job.triggeredAt.getTime() + 2000) return { skip: `The bag changed ${at(cart.updatedAt)}.` }
 
   const bought = await boughtSince(job.userId, job.email, job.triggeredAt)
-  if (bought) return { skip: `Ordered ${at(bought)} — no reminder needed.` }
+  if (bought) return { skip: `Ordered ${at(bought)}, no reminder needed.` }
 
   if (!followUp) {
     const [recent] = await db

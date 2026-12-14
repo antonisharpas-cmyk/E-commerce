@@ -20,7 +20,7 @@ export async function insertShoes(): Promise<{ categories: number; products: num
       .from(categories)
       .where(and(eq(categories.slug, parentSlug), isNull(categories.parentId)))
       .limit(1)
-    if (!parent) throw new Error(`No "${parentSlug}" department — run npm run db:seed first.`)
+    if (!parent) throw new Error(`No "${parentSlug}" department, run npm run db:seed first.`)
 
     const [existing] = await db
       .select({ id: categories.id })
@@ -75,7 +75,7 @@ export async function insertShoes(): Promise<{ categories: number; products: num
       {
         productId: product.id,
         url: artUrl(spec.slug, true),
-        alt: { en: `${spec.name.en} — other side`, el: `${spec.name.el} — άλλη πλευρά`, ru: `${spec.name.ru} — другая сторона` },
+        alt: { en: `${spec.name.en} (other side)`, el: `${spec.name.el} (άλλη πλευρά)`, ru: `${spec.name.ru} (другая сторона)` },
         width: 900,
         height: 1200,
         position: 1,
@@ -164,7 +164,7 @@ export async function insertMore(): Promise<{ products: number; variants: number
       {
         productId: product.id,
         url: artUrl(spec.slug, true),
-        alt: { en: `${spec.name.en} — back`, el: `${spec.name.el} — πίσω`, ru: `${spec.name.ru} — сзади` },
+        alt: { en: `${spec.name.en} (back)`, el: `${spec.name.el} (πίσω)`, ru: `${spec.name.ru} (сзади)` },
         width: 900,
         height: 1200,
         position: 1,

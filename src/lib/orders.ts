@@ -365,7 +365,7 @@ export async function markOrderPaid(orderId: string, info: PaidInfo): Promise<{ 
     if (order.status === 'CANCELLED' && order.paidAt) return { changed: false, order }
 
     const notes: string[] = []
-    if (order.status === 'CANCELLED') notes.push('Paid after the checkout had been replaced or had expired — check this order.')
+    if (order.status === 'CANCELLED') notes.push('Paid after the checkout had been replaced or had expired. Check this order.')
     if (info.amountCents !== order.totalCents) {
       notes.push(`Amount paid (${info.amountCents}) differs from the order total (${order.totalCents}).`)
     }

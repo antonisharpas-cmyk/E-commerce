@@ -42,7 +42,7 @@ export async function generateMetadata({
 
   return {
     title: {
-      default: `${BRAND.name} — ${BRAND.tagline}`,
+      default: `${BRAND.name}, ${BRAND.tagline}`,
       template: `%s · ${BRAND.name}`,
     },
     description:

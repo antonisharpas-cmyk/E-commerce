@@ -107,7 +107,7 @@ export function PromoCode({
         <button
           type="submit"
           disabled={disabled || code.trim().length < 2}
-          className="border border-ink bg-ink px-4 py-2.5 label text-paper hover:opacity-90 disabled:opacity-40"
+          className="rounded-xl border border-ink bg-ink px-4 py-2.5 label text-paper hover:opacity-90 disabled:opacity-40"
         >
           {t('cart.applyPromo')}
         </button>

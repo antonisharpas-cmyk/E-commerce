@@ -38,7 +38,7 @@ const TITLES: Record<LayoutKey, string> = {
   categories: 'Shop by category',
   trending: 'Moving fast',
   new_in: 'Just dropped (new in)',
-  newsletter: 'Be first to know — newsletter sign-up',
+  newsletter: 'Be first to know (newsletter sign-up)',
   on_sale: 'On sale',
 }
 
@@ -178,7 +178,7 @@ export function HomepageEditor({
                 </p>
                 <p className="truncate text-xs text-muted">
                   {section.key === 'newsletter'
-                    ? 'Email sign-up for new arrivals — nothing to pick'
+                    ? 'Email sign-up for new arrivals. Nothing to pick'
                     : section.mode === 'auto'
                     ? 'Automatic'
                     : `Hand-picked · ${items[section.key as SectionKey].length} ${
@@ -209,7 +209,7 @@ export function HomepageEditor({
         const isCategories = key === 'categories'
         const ids = section.mode === 'manual' ? items[key] : autoIds[key]
         const warnings: string[] = []
-        if (!section.isVisible) warnings.push('Hidden — customers do not see this section.')
+        if (!section.isVisible) warnings.push('Hidden. Customers do not see this section.')
         if (section.mode === 'manual' && items[key].length === 0)
           warnings.push('Nothing picked yet, so this section is not shown.')
         if (key === 'trending' && section.mode === 'manual' && items[key].length > 0 && items[key].length < 3)
@@ -223,7 +223,7 @@ export function HomepageEditor({
                 <p className="mt-0.5 text-sm text-muted">
                   {section.mode === 'auto'
                     ? autoText[key]
-                    : `Exactly these, in this order — drag to rearrange. Up to ${limits[key]}.`}
+                    : `Exactly these, in this order. Drag to rearrange. Up to ${limits[key]}.`}
                 </p>
               </div>
               <Segmented
@@ -288,7 +288,7 @@ export function HomepageEditor({
                       type="button"
                       onClick={() => setPicker(key)}
                       disabled={items[key].length >= limits[key]}
-                      className="border border-ink bg-ink px-5 py-2.5 label text-paper transition hover:opacity-90 disabled:opacity-40"
+                      className="rounded-xl border border-ink bg-ink px-5 py-2.5 label text-paper transition hover:opacity-90 disabled:opacity-40"
                     >
                       + Add {isCategories ? 'categories' : 'products'}
                     </button>
@@ -321,7 +321,7 @@ export function HomepageEditor({
                     blocked: !p.isActive
                       ? 'Hidden from the shop'
                       : picker === 'on_sale' && !p.isOnSale
-                        ? 'Not reduced — give it a sale price first'
+                        ? 'Not reduced. Give it a sale price first'
                         : null,
                   }))
           }
@@ -347,9 +347,9 @@ function productThumb(p: PickerProduct | undefined, mustBeOnSale = false): Thumb
     sub: p.category,
     image: p.image,
     note: !p.isActive
-      ? 'Hidden from the shop — not shown'
+      ? 'Hidden from the shop (not shown)'
       : mustBeOnSale && !p.isOnSale
-        ? 'Sale ended — not shown'
+        ? 'Sale ended (not shown)'
         : null,
   }
 }
@@ -512,7 +512,7 @@ function Picker({
             type="button"
             disabled={chosen.length === 0}
             onClick={() => onAdd(chosen)}
-            className="border border-ink bg-ink px-6 py-3 label text-paper hover:opacity-90 disabled:opacity-40"
+            className="rounded-xl border border-ink bg-ink px-6 py-3 label text-paper hover:opacity-90 disabled:opacity-40"
           >
             Add {chosen.length || ''}
           </button>
@@ -588,7 +588,7 @@ function SaveBar({ status }: { status: Status }) {
       } ${status.state === 'error' ? 'border-sale/40 bg-paper text-sale' : 'border-line bg-paper text-ink'}`}
     >
       {status.state === 'saving' && 'Saving…'}
-      {status.state === 'saved' && '✓ Saved — live on the homepage'}
+      {status.state === 'saved' && '✓ Saved, live on the homepage'}
       {status.state === 'error' && `Not saved: ${status.message} It has been put back as it was.`}
     </div>
   )

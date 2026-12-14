@@ -23,13 +23,13 @@ export default async function ConfirmPage({ params, searchParams }: Props) {
   return (
     <div className="container-x py-20 md:py-28">
       <div className="mx-auto max-w-lg text-center">
-        <p aria-hidden className="text-3xl">{ok ? '✓' : '—'}</p>
+        <p aria-hidden className="text-3xl">{ok ? '✓' : '✕'}</p>
         <h1 className="mt-4 text-2xl font-semibold tracking-tight md:text-3xl">
           {ok ? t('news.confirmedTitle') : t('news.linkInvalidTitle')}
         </h1>
         <p className="mt-3 text-ink-soft">{ok ? t('news.confirmedBody') : t('news.linkInvalidBody')}</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link href={ok ? `/${locale}/new` : `/${locale}/newsletter`} className="bg-ink px-7 py-3.5 label text-paper hover:opacity-90">
+          <Link href={ok ? `/${locale}/new` : `/${locale}/newsletter`} className="rounded-xl bg-ink px-7 py-3.5 label text-paper hover:opacity-90">
             {ok ? t('home.shopNewArrivals') : t('news.submit')}
           </Link>
           <Link href={`/${locale}`} className="rounded-xl border border-line px-7 py-3.5 label hover:border-ink">

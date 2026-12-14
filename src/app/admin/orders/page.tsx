@@ -81,7 +81,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
       </div>
 
       {list.rows.length === 0 ? (
-        <Empty>{q ? 'No order matches.' : status === 'OPEN' ? 'Nothing to do — every paid order has been delivered or collected.' : 'No orders here yet.'}</Empty>
+        <Empty>{q ? 'No order matches.' : status === 'OPEN' ? 'Nothing to do, every paid order has been delivered or collected.' : 'No orders here yet.'}</Empty>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-line bg-paper">
           <table className="w-full min-w-[52rem] text-sm">

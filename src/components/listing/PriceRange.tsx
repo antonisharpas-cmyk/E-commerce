@@ -134,7 +134,7 @@ export function PriceRange({ lo, hi, value, onCommit, format, labels }: Props) {
     <div>
       <p className="mb-3 flex items-baseline justify-between text-sm tabular-nums" aria-hidden>
         <span>{format(a)}</span>
-        <span className="text-line-strong">—</span>
+        <span className="h-px w-6 bg-line-strong" />
         <span>{format(b)}</span>
       </p>
 

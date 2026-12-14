@@ -31,7 +31,7 @@ export function EmailSettingsForm({ initial }: { initial: { testAddress: string;
       setNote({ ok: true, text: 'Saved.' })
       router.refresh()
     } catch {
-      setNote({ ok: false, text: 'Could not save — check your connection.' })
+      setNote({ ok: false, text: 'Could not save. Check your connection.' })
     } finally {
       setBusy(false)
     }
@@ -43,7 +43,7 @@ export function EmailSettingsForm({ initial }: { initial: { testAddress: string;
         <span className="label mb-2 block text-muted">Test email address</span>
         <input type="email" value={testAddress} onChange={(e) => setTestAddress(e.target.value)} maxLength={255} className={input} />
         <span className="mt-1 block text-xs text-muted">
-          “Send test email” goes here and only here — it cannot be sent anywhere else. Leave empty to switch test sends off.
+          “Send test email” goes here and only here. It cannot be sent anywhere else. Leave empty to switch test sends off.
         </span>
       </label>
       <label className="block">

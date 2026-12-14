@@ -161,7 +161,7 @@ export function TemplateEditor({
   }
 
   async function save() {
-    if (unknown.length) return setNote({ ok: false, text: `Remove {{${unknown[0]}}} — this email does not have it.` })
+    if (unknown.length) return setNote({ ok: false, text: `Remove {{${unknown[0]}}}, this email does not have it.` })
     const body: Record<string, unknown> = { content }
     if (!def.required) body.enabled = enabled
     if (def.timing) {
@@ -183,7 +183,7 @@ export function TemplateEditor({
       setNote({ ok: true, text: 'Saved.' })
       router.refresh()
     } catch {
-      setNote({ ok: false, text: 'Could not save — check your connection.' })
+      setNote({ ok: false, text: 'Could not save. Check your connection.' })
     } finally {
       setBusy(null)
     }
@@ -208,11 +208,11 @@ export function TemplateEditor({
           data.status === 'sent'
             ? `Test sent to ${data.to}.`
             : data.status === 'logged'
-              ? `No email service is configured — the test to ${data.to} was written to Email activity instead.`
+              ? `No email service is configured. The test to ${data.to} was written to Email activity instead.`
               : `The test to ${data.to} failed. See Email activity.`,
       })
     } catch {
-      setNote({ ok: false, text: 'Could not send — check your connection.' })
+      setNote({ ok: false, text: 'Could not send. Check your connection.' })
     } finally {
       setBusy(null)
     }
@@ -377,7 +377,7 @@ export function TemplateEditor({
           )}
 
           <div className="mt-5">
-            <p className="label mb-2 text-muted">Variables — click to insert</p>
+            <p className="label mb-2 text-muted">Variables (click to insert)</p>
             <ul className="flex flex-wrap gap-2">
               {variables.map((v) => (
                 <li key={v.name}>
@@ -398,7 +398,7 @@ export function TemplateEditor({
                   <dt className="font-mono">{`{{${v.name}}}`}</dt>
                   <dd>
                     {v.label}
-                    {v.block && ' — on a paragraph of its own'}
+                    {v.block && ', on a paragraph of its own'}
                   </dd>
                 </div>
               ))}
@@ -420,7 +420,7 @@ export function TemplateEditor({
         <p className="text-xs text-muted">
           Tests go only to {testAddress ? <strong className="font-medium text-ink">{testAddress}</strong> : 'the test address'}{' '}
           (<Link href="/admin/emails/settings" className="underline">change</Link>), with sample values, and use the words on
-          screen — saved or not.
+          screen, saved or not.
         </p>
         {note && (
           <p role={note.ok ? 'status' : 'alert'} className={`text-sm ${note.ok ? 'text-ok' : 'text-sale'}`}>

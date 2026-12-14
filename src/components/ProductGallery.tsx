@@ -81,7 +81,7 @@ export function ProductGallery({
                 <button
                   type="button"
                   tabIndex={copy ? -1 : undefined}
-                  aria-label={`${labels.fullscreen} — ${labels.photo} ${i + 1}`}
+                  aria-label={`${labels.fullscreen}, ${labels.photo} ${i + 1}`}
                   onClick={() => setViewing(i)}
                   className="block h-full w-full rounded-none"
                 >

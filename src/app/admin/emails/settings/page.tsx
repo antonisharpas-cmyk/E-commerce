@@ -19,7 +19,7 @@ export default async function EmailSettingsPage() {
         <h2 className="font-medium">Sending</h2>
         <dl className="mt-3 grid gap-x-6 gap-y-2 text-muted sm:grid-cols-[auto_1fr]">
           <dt>Email service</dt>
-          <dd>{emailEnabled ? 'Connected (EMAIL_API_KEY is set)' : 'Not connected — emails are logged, not sent'}</dd>
+          <dd>{emailEnabled ? 'Connected (EMAIL_API_KEY is set)' : 'Not connected, emails are logged, not sent'}</dd>
           <dt>Sent from</dt>
           <dd>{process.env.EMAIL_FROM || `${BRAND.name} <no-reply@example.com> (set EMAIL_FROM)`}</dd>
           <dt>New chats go to</dt>
