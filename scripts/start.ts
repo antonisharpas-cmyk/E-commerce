@@ -112,7 +112,7 @@ async function main() {
   /* Demo mode has its own, lighter start (no npm, no TypeScript loader). */
   if ((process.env.DATABASE_MODE ?? '').trim().toLowerCase() === 'demo') {
     throw new Error(
-      'DATABASE_MODE=demo starts differently. In Render → Settings → Start Command, put:\n\n' +
+      'DATABASE_MODE=demo starts with  npm start  (scripts/start-entry.mjs) or\n\n' +
         '      node --max-old-space-size=200 .demo-db/start.mjs\n',
     )
   }

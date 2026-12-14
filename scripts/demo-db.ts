@@ -51,6 +51,12 @@ async function main() {
   if (!process.env.SEED_ADMIN_PASSWORD) {
     throw new Error('DATABASE_MODE=demo needs SEED_ADMIN_PASSWORD (the admin password) in Render → Environment.')
   }
+  if (process.env.SEED_ADMIN_PASSWORD.length < 8) {
+    throw new Error(
+      `SEED_ADMIN_PASSWORD is ${process.env.SEED_ADMIN_PASSWORD.length} characters; it must be at least 8 (12 or more is better).\n` +
+        '  Change it in Render → Environment and deploy again.',
+    )
+  }
 
   rmSync(OUT, { recursive: true, force: true })
   mkdirSync(OUT, { recursive: true })
