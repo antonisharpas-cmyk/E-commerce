@@ -10,7 +10,7 @@
  * A URL the shop owner has set to anything else is left exactly as it is.
  * ========================================================================== */
 
-import { and, asc, eq, isNotNull, like } from 'drizzle-orm'
+import { and, asc, eq, isNotNull, like, sql } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { categories, heroBanners, productImages, productVariants, products } from '@/db/schema'
 import {
@@ -22,6 +22,8 @@ import {
   heroArtUrl,
   heroVideoUrl,
 } from '../../scripts/art-manifest'
+import { GENERIC_SUMMARIES, SUMMARY, detailsFor } from '../../scripts/product-details'
+import { DEMO_PHOTOS, DEMO_PHOTO_PREFIX, demoPhotoUrl, demoPhotosEnabled } from '../../scripts/demo-photos'
 
 /** Returns how many links it changed. Idempotent: a second run changes none. */
 export async function syncMedia(db: Db): Promise<number> {
@@ -50,6 +52,8 @@ export async function syncMedia(db: Db): Promise<number> {
     }
   }
 
+  changed += await syncDemoPhotos(db)
+  changed += await syncProductDetails(db)
   changed += await syncColourways(db)
 
   /* --- category tiles --- */
@@ -135,8 +139,30 @@ async function syncColourways(db: Db): Promise<number> {
       }
     }
 
+    /* A colour that has a photo of its own — the owner's, or a demo photo —
+       needs no drawing. */
+    const photographed = new Set(
+      (
+        await db
+          .select({ variantId: productImages.variantId, url: productImages.url })
+          .from(productImages)
+          .where(and(eq(productImages.productId, product.id), isNotNull(productImages.variantId)))
+      )
+        .filter((r) => !r.url.startsWith('/art/'))
+        .map((r) => r.variantId),
+    )
+    const colourHasPhoto = async (hex: string) => {
+      if (!photographed.size) return false
+      const ids = await db
+        .select({ id: productVariants.id })
+        .from(productVariants)
+        .where(and(eq(productVariants.productId, product.id), sql`lower(${productVariants.colorHex}) = ${hex.toLowerCase()}`))
+      return ids.some((v) => photographed.has(v.id))
+    }
+
     const wanted = new Set<string>()
     for (const [i, colour] of colours.entries()) {
+      if (await colourHasPhoto(colour.hex)) continue
       for (const back of [false, true]) {
         const url = colourArtUrl(slug, colour.hex, back)
         wanted.add(url)
@@ -176,5 +202,111 @@ async function syncColourways(db: Db): Promise<number> {
     }
   }
 
+  return changed
+}
+
+/* ------------------------------------------------------------ demo photos --
+ * Real photographs for the demo (scripts/demo-photos.ts), linked to the
+ * colour they show. Only rows whose address starts with the Unsplash prefix
+ * are ours: added when missing, removed when DEMO_PHOTOS=off or when the
+ * manifest no longer lists them. A product that already has a photograph in
+ * public/products keeps it and gets none of these.
+ */
+async function syncDemoPhotos(db: Db): Promise<number> {
+  let changed = 0
+  const on = demoPhotosEnabled()
+
+  const rows = await db
+    .select({ id: productImages.id, productId: productImages.productId, url: productImages.url, variantId: productImages.variantId })
+    .from(productImages)
+    .where(like(productImages.url, `${DEMO_PHOTO_PREFIX}%`))
+
+  const slugs = on ? Object.keys(DEMO_PHOTOS) : []
+  const wanted = new Map<string, { productId: string; variantId: string; url: string; position: number; alt: Record<string, string> }>()
+
+  for (const slug of slugs) {
+    if (!isDrawn(slug) && CATALOGUE_ART.some((a) => a.slug === slug)) continue
+    const [product] = await db
+      .select({ id: products.id, name: products.name })
+      .from(products)
+      .where(eq(products.slug, slug))
+    if (!product) continue
+    const variants = await db
+      .select({ id: productVariants.id, name: productVariants.colorName })
+      .from(productVariants)
+      .where(eq(productVariants.productId, product.id))
+      .orderBy(asc(productVariants.position))
+
+    for (const [colourName, ids] of Object.entries(DEMO_PHOTOS[slug])) {
+      const variant = variants.find((v) => v.name?.en?.toLowerCase() === colourName.toLowerCase())
+      if (!variant) continue
+      ids.forEach((id, i) => {
+        const alt: Record<string, string> = {}
+        for (const [locale, name] of Object.entries(product.name ?? {})) {
+          const c = variant.name?.[locale] ?? variant.name?.en
+          alt[locale] = c ? `${name} — ${c}` : name
+        }
+        const url = demoPhotoUrl(id)
+        wanted.set(`${product.id} ${url}`, { productId: product.id, variantId: variant.id, url, position: 50 + i, alt })
+      })
+    }
+  }
+
+  for (const row of rows) {
+    const want = wanted.get(`${row.productId} ${row.url}`)
+    if (!want) {
+      await db.delete(productImages).where(eq(productImages.id, row.id))
+      changed++
+    } else {
+      if (row.variantId !== want.variantId) {
+        await db.update(productImages).set({ variantId: want.variantId }).where(eq(productImages.id, row.id))
+        changed++
+      }
+      wanted.delete(`${row.productId} ${row.url}`)
+    }
+  }
+  for (const w of wanted.values()) {
+    await db.insert(productImages).values({ ...w, width: 1200, height: 1600 })
+    changed++
+  }
+  return changed
+}
+
+/* ------------------------------------------------------ product details --
+ * Fabric, fit and care for the catalogue (scripts/product-details.ts), each
+ * filled in only where the product has none — so the owner's own words,
+ * once written in the admin, are never replaced.
+ */
+async function syncProductDetails(db: Db): Promise<number> {
+  let changed = 0
+  const rows = await db.execute<{
+    id: string
+    slug: string
+    category: string
+    department: string | null
+    material: string | null
+    summary: Record<string, string> | null
+    composition: unknown
+    fit: unknown
+    care: unknown
+  }>(sql`
+    select p.id, p.slug, c.slug as category, pc.slug as department, p.material, p.summary, p.composition, p.fit, p.care
+    from products p join categories c on c.id = p.category_id
+    left join categories pc on pc.id = c.parent_id`)
+  for (const r of rows.rows) {
+    const d = detailsFor(r.slug, r.department, r.category)
+    if (!d) continue
+    const next: Partial<typeof products.$inferInsert> = {}
+    if (!r.material) next.material = d.material
+    if (!r.composition) next.composition = d.composition
+    if (!r.fit) next.fit = d.fit
+    if (!r.care) next.care = d.care
+    /* Only a category's shared starter line is replaced, never the owner's. */
+    if (SUMMARY[r.slug] && (!r.summary?.en || GENERIC_SUMMARIES.has(r.summary.en))) next.summary = SUMMARY[r.slug]
+    if (Object.keys(next).length) {
+      await db.update(products).set(next).where(eq(products.id, r.id))
+      changed++
+    }
+  }
   return changed
 }

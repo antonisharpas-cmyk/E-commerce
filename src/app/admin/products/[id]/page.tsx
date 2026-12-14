@@ -152,13 +152,22 @@ export default async function AdminProductPage({ params }: { params: Promise<{ i
           <Section
             id="details"
             title="Details"
-            sub="Names, descriptions and search-engine text are set in the catalogue seed for now; editing them here is the next step for this screen."
+            sub="Names, descriptions, fabric, fit, care and search-engine text are set in the catalogue for now; editing them here is the next step for this screen."
           >
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
               <dt className="text-muted">Name</dt>
               <dd>{tr(product.name, 'en')}</dd>
               <dt className="text-muted">Summary</dt>
               <dd>{tr(product.summary, 'en') || '—'}</dd>
+              <dt className="text-muted">Fabric</dt>
+              <dd>
+                {tr(product.composition, 'en') || '—'}
+                {product.material && <span className="ml-2 rounded-full bg-paper-2 px-2 py-0.5 text-xs">{product.material}</span>}
+              </dd>
+              <dt className="text-muted">Fit</dt>
+              <dd>{tr(product.fit, 'en') || '—'}</dd>
+              <dt className="text-muted">Care</dt>
+              <dd>{tr(product.care, 'en') || '—'}</dd>
               <dt className="text-muted">Address</dt>
               <dd className="font-mono text-xs">/products/{product.slug}</dd>
               <dt className="text-muted">Product ID</dt>

@@ -17,7 +17,7 @@ import { syncMedia } from '../src/lib/media-sync'
 
 syncMedia(db)
   .then((changed) =>
-    console.log(changed ? `✓ media — ${changed} picture link(s) updated` : '✓ media — up to date'),
+    console.log(changed ? `✓ media — ${changed} link(s) and detail(s) updated` : '✓ media — up to date'),
   )
   .catch((err) => {
     console.error('✗ media sync failed:', err instanceof Error ? err.message : err)

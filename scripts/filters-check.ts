@@ -11,6 +11,7 @@
  *     same variant;
  *   · the page offers only sizes and colours that exist, and a department
  *     page does not offer departments;
+ *   · the Fabric filter narrows, ORs within itself and ANDs with the rest;
  *   · junk in the URL is ignored, not an error.
  * ========================================================================== */
 
@@ -65,12 +66,25 @@ async function main() {
   const both = await page('/en/men?size=S,XL')
   check('S or XL shows at least as many as either', both.count >= Math.max(s.count, xl.count), [s.count, xl.count, both.count])
 
+  console.log('\nFabric')
+  const linen = await page('/en/women?fabric=linen')
+  const denim = await page('/en/women?fabric=denim')
+  const linenDenim = await page('/en/women?fabric=linen,denim')
+  check('fabric=linen narrows the page', linen.count > 0 && linen.count < all.count, [all.count, linen.count])
+  check('linen or denim is exactly both added up (a product has one fabric)', linenDenim.count === linen.count + denim.count, [linen.count, denim.count, linenDenim.count])
+  check('and Linen shows as a removable chip', /aria-label="Remove Linen"/.test(linen.html))
+  const linenM = await page('/en/women?fabric=linen&size=M')
+  check('fabric AND size narrows further', linenM.count <= linen.count, [linen.count, linenM.count])
+  const junkFabric = await page('/en/women?fabric=%3Cscript%3E')
+  check('a made-up fabric is ignored, not an error', junkFabric.status === 200 && junkFabric.count === all.count, [junkFabric.status, junkFabric.count])
+
   console.log('\nThe live count agrees with the page')
   for (const [ctx, path, qs] of [
     ['women', '/en/women', 'size=M&colour=black'],
     ['men', '/en/men', 'minPrice=40&maxPrice=60&inStock=1'],
     ['new', '/en/new', 'department=men&sale=1'],
     ['women/leggings', '/en/women/leggings', 'colour=black'],
+    ['men', '/en/men', 'fabric=cotton,wool&size=L'],
   ] as const) {
     const [p, c] = await Promise.all([page(`${path}?${qs}`), apiCount(ctx, qs)])
     check(`${ctx} ?${qs}: page ${p.count} = count ${c.total}`, p.count === c.total, [p.count, c.total])

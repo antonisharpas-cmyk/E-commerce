@@ -26,7 +26,8 @@ import {
   type EffectivePrice,
 } from './pricing'
 import { compareSizes, sortBySize, sortSizes } from './sizes'
-import { photosForColour } from './photos'
+import { MATERIALS } from '../../scripts/product-details'
+import { leadColour, photosForColour } from './photos'
 import type { ProductQuery } from './validation'
 import type { Locale } from '@/config/brand'
 
@@ -128,6 +129,8 @@ export type ProductListing = {
   facets: {
     sizes: { size: string; count: number }[]
     colours: { value: string; label: string; hex: string | null; count: number }[]
+    /** What products are made of ("Cotton", "Linen"), in a fixed order. */
+    materials: { value: string; label: string; count: number }[]
     /** Subcategories: within the department on a department page, grouped
      *  by department on pages that span them; none on a subcategory page. */
     categories: { value: string; label: string; count: number; group?: string }[]
@@ -143,7 +146,7 @@ export type ProductListing = {
  * The listing query, built as named groups of conditions:
  *
  *   base        always applies: live products, the page's category, search
- *   department  / categories / price / sale      product-level filters
+ *   department  / categories / price / sale / materials   product-level filters
  *   sizes / colours / stock                       VARIANT-level filters
  *
  * Within a group the choices are OR'd; groups are AND'd. The three variant
@@ -158,7 +161,7 @@ export type ProductListing = {
  * shrinking — or vanishing — under the shopper's thumb.
  */
 
-type Group = 'department' | 'categories' | 'price' | 'sale' | 'sizes' | 'colours' | 'stock'
+type Group = 'department' | 'categories' | 'price' | 'sale' | 'materials' | 'sizes' | 'colours' | 'stock'
 
 /* The database's version of colourKey() in listing-filters.ts. */
 const COLOUR_KEY_SQL = sql.raw(
@@ -167,7 +170,7 @@ const COLOUR_KEY_SQL = sql.raw(
 
 type Built = {
   base: SQL[]
-  product: Partial<Record<'department' | 'categories' | 'price' | 'sale', SQL>>
+  product: Partial<Record<'department' | 'categories' | 'price' | 'sale' | 'materials', SQL>>
   variant: Partial<Record<'sizes' | 'colours' | 'stock', SQL>>
   price: SQL
   scope: FacetScope
@@ -245,6 +248,11 @@ async function buildListing(query: ProductQuery): Promise<Built | null> {
   /* --- on sale: a sale price or a live promotion — exactly the products
      whose card shows a reduced price --- */
   if (query.onSale) product.sale = sql`${price} < ${products.priceCents}`
+
+  /* --- fabric --- */
+  if (query.materials?.length) {
+    product.materials = sql`${products.material} in (${sql.join(query.materials.map((m) => sql`${m}`), sql`, `)})`
+  }
 
   /* --- the variant-level groups --- */
   if (query.sizes?.length) {
@@ -389,7 +397,7 @@ function emptyListing(query: ProductQuery): ProductListing {
     page: query.page,
     perPage: query.perPage,
     totalPages: 1,
-    facets: { sizes: [], colours: [], categories: [], departments: [], priceRange: { minCents: 0, maxCents: 0 } },
+    facets: { sizes: [], colours: [], materials: [], categories: [], departments: [], priceRange: { minCents: 0, maxCents: 0 } },
   }
 }
 
@@ -404,7 +412,7 @@ async function loadFacets(b: Built, locale: string): Promise<ProductListing['fac
      how many products each would show comes from every other filter. So the
      panel keeps its shape as filters change — an option that would show
      nothing right now is dimmed, not whisked away. */
-  const [sizeRows, colourRows, range, catRows] = await Promise.all([
+  const [sizeRows, colourRows, range, catRows, materialRows] = await Promise.all([
     db.execute<{ size: string; n: number }>(sql`
       select v.size, count(distinct ${products.id}) filter (where ${filterFor(b, ['sizes'], true)})::int as n
       from products join product_variants v on v.product_id = ${products.id}
@@ -430,6 +438,11 @@ async function loadFacets(b: Built, locale: string): Promise<ProductListing['fac
           from products join categories c on c.id = ${products.categoryId}
           where ${baseWhere(b)}
           group by c.id, c.parent_id`),
+    db.execute<{ material: string; n: number }>(sql`
+      select ${products.material} as material, count(*) filter (where ${filterFor(b, ['materials'])})::int as n
+      from products
+      where ${baseWhere(b)} and ${products.material} is not null
+      group by 1`),
   ])
 
   /* Categories and departments, named from the navigation tree so they
@@ -480,6 +493,13 @@ async function loadFacets(b: Built, locale: string): Promise<ProductListing['fac
     colours: colourRows.rows
       .filter((r) => r.key)
       .map((r) => ({ value: r.key, label: r.name, hex: r.hex, count: Number(r.n) })),
+    materials: Object.entries(MATERIALS)
+      .filter(([key]) => materialRows.rows.some((r) => r.material === key))
+      .map(([key, m]) => ({
+        value: key,
+        label: m.label[locale as 'en' | 'el' | 'ru'] ?? m.label.en,
+        count: Number(materialRows.rows.find((r) => r.material === key)?.n ?? 0),
+      })),
     categories,
     departments,
     priceRange: { minCents: Number(range.rows[0]?.lo ?? 0), maxCents: Number(range.rows[0]?.hi ?? 0) },
@@ -581,10 +601,11 @@ async function hydrateCards(
       categoryId: row.categoryId,
       /* The photos of the colour the product page opens on (its first), so
          the card and the page agree. */
-      images: photosForColour(
-        images.filter((i) => i.productId === row.id),
-        productVariantsForRow[0]?.colorHex ?? null,
-      ).map((i) => ({ url: i.url, alt: i.alt })),
+      images: (() => {
+        const own = images.filter((i) => i.productId === row.id)
+        const lead = leadColour(own, productVariantsForRow.map((v) => v.colorHex))
+        return photosForColour(own, lead).map((i) => ({ url: i.url, alt: i.alt }))
+      })(),
       listCents: price.listCents,
       finalCents: price.finalCents,
       discountPercent: price.discountPercent,
@@ -615,6 +636,11 @@ export type ProductDetail = {
   seoTitle: Record<string, string> | null
   seoDescription: Record<string, string> | null
   sizeGuide: Record<string, string> | null
+  /** Filter key ("cotton") and the words shown on the page. */
+  material: string | null
+  composition: Record<string, string> | null
+  fit: Record<string, string> | null
+  care: Record<string, string> | null
   category: {
     id: string
     slug: string
@@ -633,6 +659,8 @@ export type ProductDetail = {
     height: number | null
     colorHex: string | null
   }[]
+  /** The colour the page opens on (see leadColour). */
+  leadColour: string | null
   variants: {
     id: string
     sku: string
@@ -765,6 +793,10 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
     seoTitle: row.product.seoTitle,
     seoDescription: row.product.seoDescription,
     sizeGuide: row.product.sizeGuide,
+    material: row.product.material,
+    composition: row.product.composition,
+    fit: row.product.fit,
+    care: row.product.care,
     category: {
       id: row.category.id,
       slug: row.category.slug,
@@ -773,6 +805,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
       parentName: parent?.name ?? null,
     },
     images,
+    leadColour: leadColour(images, variants.map((v) => v.colorHex)),
     variants,
     listCents: headline.listCents,
     finalCents: headline.finalCents,

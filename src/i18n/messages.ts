@@ -496,6 +496,15 @@ export const messages = {
     'gallery.prev': 'Previous photo',
     'gallery.next': 'Next photo',
     'gallery.photo': 'Photo',
+    'gallery.zoomIn': 'Zoom in',
+    'gallery.zoomOut': 'Zoom out',
+    'gallery.fullscreen': 'View full screen',
+    'gallery.close': 'Close',
+    'gallery.hint': 'Double-tap or use + to zoom',
+    'pdp.fit': 'Fit',
+    'pdp.fabric': 'Fabric',
+    'pdp.care': 'Care',
+    'list.fabric': 'Fabric',
   },
 
   el: {
@@ -972,6 +981,15 @@ export const messages = {
     'gallery.prev': 'Προηγούμενη φωτογραφία',
     'gallery.next': 'Επόμενη φωτογραφία',
     'gallery.photo': 'Φωτογραφία',
+    'gallery.zoomIn': 'Μεγέθυνση',
+    'gallery.zoomOut': 'Σμίκρυνση',
+    'gallery.fullscreen': 'Πλήρης οθόνη',
+    'gallery.close': 'Κλείσιμο',
+    'gallery.hint': 'Διπλό πάτημα ή + για μεγέθυνση',
+    'pdp.fit': 'Εφαρμογή',
+    'pdp.fabric': 'Ύφασμα',
+    'pdp.care': 'Φροντίδα',
+    'list.fabric': 'Ύφασμα',
   },
 
   ru: {
@@ -1448,6 +1466,15 @@ export const messages = {
     'gallery.prev': 'Предыдущее фото',
     'gallery.next': 'Следующее фото',
     'gallery.photo': 'Фото',
+    'gallery.zoomIn': 'Увеличить',
+    'gallery.zoomOut': 'Уменьшить',
+    'gallery.fullscreen': 'На весь экран',
+    'gallery.close': 'Закрыть',
+    'gallery.hint': 'Дважды коснитесь или нажмите +',
+    'pdp.fit': 'Посадка',
+    'pdp.fabric': 'Состав',
+    'pdp.care': 'Уход',
+    'list.fabric': 'Материал',
   },
 } as const
 

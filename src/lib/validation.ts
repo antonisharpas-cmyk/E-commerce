@@ -267,6 +267,8 @@ export const productQuerySchema = z.object({
   sizes: z.array(z.string().trim().max(24)).max(20).optional(),
   /* Colour keys ("black", "washed-black"). Any of them — OR within the group. */
   colours: z.array(z.string().trim().max(60).regex(/^[a-z0-9-]+$/)).max(30).optional(),
+  /* Fabric keys ("cotton", "linen"). Any of them. */
+  materials: z.array(z.string().trim().max(24).regex(/^[a-z0-9-]+$/)).max(12).optional(),
   /* Subcategory slugs inside `category`, or "department/slug" on pages
      that span departments. Any of them. */
   categories: z.array(z.string().trim().max(120).regex(/^[a-z0-9-]+(\/[a-z0-9-]+)?$/)).max(30).optional(),

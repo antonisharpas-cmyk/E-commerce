@@ -38,9 +38,12 @@ export function AddToBag({
   variants,
   reservationMinutes,
   soldOut = false,
+  initialColour,
 }: {
   locale: Locale
   variants: VariantOption[]
+  /** The colour to open on — the one the photos lead with. */
+  initialColour?: string | null
   reservationMinutes: number
   /** The owner has marked the whole product sold out. The server refuses it
    *  anyway; this just says so before anyone tries. */
@@ -59,7 +62,9 @@ export function AddToBag({
     [],
   )
 
-  const [colour, setColour] = useState<string | null>(colours[0]?.hex ?? null)
+  const [colour, setColour] = useState<string | null>(
+    colours.find((c) => c.hex === initialColour)?.hex ?? colours[0]?.hex ?? null,
+  )
   const [variantId, setVariantId] = useState<string | null>(null)
   const [quantity, setQuantity] = useState(1)
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)

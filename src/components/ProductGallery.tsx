@@ -7,7 +7,10 @@
  *              shopper is touching it, when the tab is hidden, and for anyone
  *              who asked their device for reduced motion). Dots show where
  *              you are and jump to a photo.
- *   Tablet +   the photos side by side in a grid.
+ *   Tablet +   the photos side by side in a grid; click one to zoom in place
+ *              (see ZoomImage).
+ *   Any        tap a phone photo, or the expand button, for the full-screen
+ *              viewer with − / + zoom (see PhotoViewer).
  *
  * Picking a colour (AddToBag announces it) swaps to that colour's photos —
  * see photosForColour for the rule.
@@ -17,6 +20,7 @@ import { useEffect, useState } from 'react'
 import { COLOUR_EVENT } from '@/lib/colour-events'
 import { photosForColour } from '@/lib/photos'
 import { arrowPath, useCarousel } from './useCarousel'
+import { PhotoViewer, ZoomImage, type ZoomLabels } from './PhotoZoom'
 
 type Img = { src: string; alt: string; colorHex: string | null }
 
@@ -27,12 +31,18 @@ export function ProductGallery({
 }: {
   images: Img[]
   initialColour: string | null
-  labels: { prev: string; next: string; photo: string }
+  labels: ZoomLabels
 }) {
   const [colour, setColour] = useState(initialColour)
   const images = photosForColour(all, colour)
   const count = images.length
-  const { track, index, go, hold } = useCarousel({ count, everyMs: 3000 })
+  const [viewing, setViewing] = useState<number | null>(null)
+  const { track, index, go, hold } = useCarousel({
+    count,
+    everyMs: 3000,
+    /* Stand still while the shopper is looking at a photo full screen. */
+    shouldAdvance: () => viewing === null,
+  })
 
   /* A new colour starts again at its first photo. */
   useEffect(() => {
@@ -65,14 +75,22 @@ export function ProductGallery({
               aria-roledescription="slide"
               aria-label={`${labels.photo} ${i + 1} / ${count}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={img.src}
-                alt={img.alt}
-                loading={i === 0 ? 'eager' : 'lazy'}
-                decoding="async"
-                className="h-full w-full animate-[photo-in_.35s_ease-out] object-cover"
-              />
+              <button
+                type="button"
+                aria-label={`${labels.fullscreen} — ${labels.photo} ${i + 1}`}
+                onClick={() => setViewing(i)}
+                className="block h-full w-full rounded-none"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={img.src}
+                  alt={img.alt}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  draggable={false}
+                  className="h-full w-full animate-[photo-in_.35s_ease-out] object-cover"
+                />
+              </button>
             </div>
           ))}
         </div>
@@ -108,21 +126,15 @@ export function ProductGallery({
       {/* ------------------------------------------------ tablet + -- */}
       <div className="hidden gap-2 sm:grid sm:grid-cols-2">
         {images.map((img, i) => (
-          <div
-            key={img.src}
-            className={`relative aspect-3/4 overflow-hidden rounded-2xl bg-paper-2 ${count === 1 ? 'sm:col-span-2' : ''}`}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={img.src}
-              alt={img.alt}
-              loading={i < 2 ? 'eager' : 'lazy'}
-              decoding="async"
-              className="h-full w-full animate-[photo-in_.35s_ease-out] object-cover transition-transform duration-500 hover:scale-[1.03]"
-            />
+          <div key={img.src} className={count === 1 ? 'sm:col-span-2' : ''}>
+            <ZoomImage img={img} eager={i < 2} labels={labels} onExpand={() => setViewing(i)} />
           </div>
         ))}
       </div>
+
+      {viewing !== null && (
+        <PhotoViewer images={images} start={viewing} labels={labels} onClose={() => setViewing(null)} />
+      )}
     </>
   )
 }

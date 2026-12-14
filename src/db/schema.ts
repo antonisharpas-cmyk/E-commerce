@@ -282,6 +282,15 @@ export const products = pgTable(
     salePriceCents: integer('sale_price_cents'),
     currency: varchar('currency', { length: 3 }).notNull().default('EUR'),
     sizeGuide: jsonb('size_guide').$type<Record<string, string>>(),
+    /* What it is made of, as a filter key ("cotton", "linen", "denim" …) —
+       see src/lib/materials.ts for the names shown to shoppers. */
+    material: varchar('material', { length: 24 }),
+    /* Shown on the product page, per language: the exact fabric ("100%
+       organic cotton, 400 gsm"), how it fits ("Relaxed. Model is 185 cm and
+       wears M."), and how to wash it. */
+    composition: jsonb('composition').$type<Record<string, string>>(),
+    fit: jsonb('fit').$type<Record<string, string>>(),
+    care: jsonb('care').$type<Record<string, string>>(),
     /* Free-text search vector maintained by a trigger — see constraints.sql */
     searchText: text('search_text'),
     isActive: boolean('is_active').notNull().default(false),
@@ -293,6 +302,7 @@ export const products = pgTable(
   (t) => [
     uniqueIndex('products_slug_unique').on(t.slug),
     index('products_category_idx').on(t.categoryId),
+    index('products_material_idx').on(t.material),
     index('products_active_idx').on(t.isActive),
     index('products_price_idx').on(t.priceCents),
     index('products_created_idx').on(t.createdAt),

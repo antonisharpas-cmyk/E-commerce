@@ -377,6 +377,41 @@ export function FilterGroups({
         </Group>
       )}
 
+      {/* Fabric */}
+      {facets.materials.length > 1 && (
+        <Group
+          title={t('list.fabric')}
+          summary={
+            value.materials.length
+              ? value.materials.map((k) => facets.materials.find((m) => m.value === k)?.label ?? k).join(', ')
+              : undefined
+          }
+        >
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('list.fabric')}>
+            {facets.materials.map((m) => {
+              const on = value.materials.includes(m.value)
+              return (
+                <button
+                  key={m.value}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={m.count === 0 && !on}
+                  onClick={() => set({ materials: toggle(value.materials, m.value) })}
+                  className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-[13px] transition-colors duration-150 ${
+                    on
+                      ? 'border-ink bg-ink text-paper'
+                      : 'border-line bg-paper text-ink hover:border-ink disabled:cursor-default disabled:border-line disabled:text-line-strong'
+                  }`}
+                >
+                  {m.label}
+                  <span className={`text-[11px] tabular-nums ${on ? 'text-paper/70' : 'text-muted'}`}>{m.count}</span>
+                </button>
+              )
+            })}
+          </div>
+        </Group>
+      )}
+
       {/* Price */}
       {bounds && price && (
         <Group title={t('list.price')} summary={priceActive ? `${money(price[0])} – ${money(price[1])}` : undefined}>
@@ -459,6 +494,13 @@ export function activeChips(f: ListingFilters, facets: Facets, locale: Locale, s
         facets.colours.find((x) => x.value === c)?.label ??
         c.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase()),
       without: { ...f, colours: f.colours.filter((x) => x !== c) },
+    })
+  }
+  for (const m of f.materials) {
+    out.push({
+      key: `m:${m}`,
+      label: facets.materials.find((x) => x.value === m)?.label ?? m,
+      without: { ...f, materials: f.materials.filter((x) => x !== m) },
     })
   }
   if (f.minPrice !== undefined || f.maxPrice !== undefined) {

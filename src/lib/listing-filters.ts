@@ -8,7 +8,7 @@
  * filtered view survives a refresh, the back and forward buttons, and being
  * pasted into a message.
  *
- *   /en/women?size=M,L&colour=black,blue&minPrice=40&maxPrice=100&inStock=1
+ *   /en/women?size=M,L&colour=black,blue&fabric=cotton&minPrice=40&maxPrice=100&inStock=1
  *
  * Prices in the address are whole euros ("40", not "4000" cents): people read
  * and share these links. They become cents only in `toProductQuery`.
@@ -28,6 +28,8 @@ export type ListingFilters = {
   sizes: string[]
   /** Colour keys: "black", "washed-black" — see `colourKey`. */
   colours: string[]
+  /** Fabric keys: "cotton", "linen" — see src/lib/materials.ts. */
+  materials: string[]
   /** Subcategory slugs within the page's department ("hoodies"), or
    *  "department/slug" on pages that span departments ("men/hoodies"). */
   categories: string[]
@@ -45,6 +47,7 @@ export type ListingFilters = {
 export const EMPTY_FILTERS: ListingFilters = {
   sizes: [],
   colours: [],
+  materials: [],
   categories: [],
   onSale: false,
   inStock: false,
@@ -107,6 +110,7 @@ export function parseListingParams(p: Params): ListingFilters {
     q: q || undefined,
     sizes: list(read(p, 'size', 'sizes'), SIZE_OK),
     colours: list(read(p, 'colour', 'color')?.toLowerCase(), KEY_OK),
+    materials: list(read(p, 'fabric', 'material')?.toLowerCase(), KEY_OK, 12),
     categories: list(read(p, 'category')?.toLowerCase(), KEY_OK),
     department: department && KEY_OK.test(department) && !department.includes('/') ? department : undefined,
     minPrice,
@@ -127,6 +131,7 @@ export function listingSearchParams(f: ListingFilters): URLSearchParams {
   if (f.categories.length) out.set('category', f.categories.join(','))
   if (f.sizes.length) out.set('size', f.sizes.join(','))
   if (f.colours.length) out.set('colour', f.colours.join(','))
+  if (f.materials.length) out.set('fabric', f.materials.join(','))
   if (f.minPrice !== undefined) out.set('minPrice', String(f.minPrice))
   if (f.maxPrice !== undefined) out.set('maxPrice', String(f.maxPrice))
   if (f.onSale) out.set('sale', '1')
@@ -146,6 +151,7 @@ export function activeFilterCount(f: ListingFilters): number {
   return (
     f.sizes.length +
     f.colours.length +
+    f.materials.length +
     f.categories.length +
     (f.department ? 1 : 0) +
     (f.minPrice !== undefined || f.maxPrice !== undefined ? 1 : 0) +

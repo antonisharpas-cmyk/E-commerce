@@ -26,6 +26,7 @@ export function toProductQuery(f: ListingFilters, ctx: ListingContext, locale: L
     q: f.q,
     sizes: f.sizes.length ? f.sizes : undefined,
     colours: f.colours.length ? f.colours : undefined,
+    materials: f.materials.length ? f.materials : undefined,
     /* A subcategory page has nothing to narrow by category; a department
        page cannot be narrowed to another department. */
     categories: f.categories.length && !ctx.subcategory ? f.categories : undefined,

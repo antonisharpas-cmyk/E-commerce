@@ -127,8 +127,17 @@ export default async function ProductPage({ params }: Props) {
               alt: tr(image.alt, locale) || tr(product.name, locale),
               colorHex: image.colorHex,
             }))}
-            initialColour={product.variants[0]?.colorHex ?? null}
-            labels={{ prev: t('gallery.prev'), next: t('gallery.next'), photo: t('gallery.photo') }}
+            initialColour={product.leadColour}
+            labels={{
+              prev: t('gallery.prev'),
+              next: t('gallery.next'),
+              photo: t('gallery.photo'),
+              zoomIn: t('gallery.zoomIn'),
+              zoomOut: t('gallery.zoomOut'),
+              fullscreen: t('gallery.fullscreen'),
+              close: t('gallery.close'),
+              hint: t('gallery.hint'),
+            }}
           />
         </div>
 
@@ -162,18 +171,37 @@ export default async function ProductPage({ params }: Props) {
             <AddToBag
               locale={locale}
               variants={product.variants}
+              initialColour={product.leadColour}
               reservationMinutes={Math.round(ttlSeconds / 60)}
               soldOut={product.soldOut}
             />
           </div>
 
           {/* details */}
-          {product.description && (
+          {(product.description || product.composition || product.fit || product.care) && (
             <section className="mt-10 border-t border-line pt-6">
               <h2 className="label mb-3">{t('pdp.description')}</h2>
-              <p className="text-sm leading-relaxed text-ink-soft">
-                {tr(product.description, locale)}
-              </p>
+              {product.description && (
+                <p className="text-sm leading-relaxed text-ink-soft">{tr(product.description, locale)}</p>
+              )}
+              {(product.fit || product.composition || product.care) && (
+                <dl className="mt-5 divide-y divide-line overflow-hidden rounded-2xl border border-line">
+                  {(
+                    [
+                      ['pdp.fit', product.fit],
+                      ['pdp.fabric', product.composition],
+                      ['pdp.care', product.care],
+                    ] as const
+                  ).map(([label, value]) =>
+                    value ? (
+                      <div key={label} className="grid gap-1 px-4 py-3.5 sm:grid-cols-[7.5rem_1fr] sm:gap-4">
+                        <dt className="text-xs font-semibold tracking-wide text-ink uppercase">{t(label)}</dt>
+                        <dd className="text-sm leading-relaxed text-ink-soft">{tr(value, locale)}</dd>
+                      </div>
+                    ) : null,
+                  )}
+                </dl>
+              )}
             </section>
           )}
 
