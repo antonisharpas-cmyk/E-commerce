@@ -113,7 +113,7 @@ async function main() {
   if ((process.env.DATABASE_MODE ?? '').trim().toLowerCase() === 'demo') {
     throw new Error(
       'DATABASE_MODE=demo starts with  npm start  (scripts/start-entry.mjs) or\n\n' +
-        '      node --max-old-space-size=200 .demo-db/start.mjs\n',
+        '      node --max-old-space-size=200 --v8-pool-size=1 --liftoff-only .demo-db/start.mjs\n',
     )
   }
   /* A common mix-up: a folder in DATABASE_URL. It must be a database's

@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "tsx scripts/dev.ts",
     "build": "next build && tsx scripts/demo-db.ts",
-    "start": "node --max-old-space-size=200 scripts/start-entry.mjs",
-    "start:demo": "node --max-old-space-size=200 .demo-db/start.mjs",
+    "start": "node --max-old-space-size=200 --v8-pool-size=1 --liftoff-only scripts/start-entry.mjs",
+    "start:demo": "node --max-old-space-size=200 --v8-pool-size=1 --liftoff-only .demo-db/start.mjs",
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:push": "tsx scripts/db-push.ts",

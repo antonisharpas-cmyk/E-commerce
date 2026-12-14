@@ -103,7 +103,7 @@ async function main() {
   if (!existsSync(join(OUT, 'atelier.tar.gz')) || !existsSync(join(OUT, 'start.mjs'))) {
     throw new Error('the demo database was not written')
   }
-  log('✓ ready — start the site with:  node .demo-db/start.mjs')
+  log('✓ ready — start the site with:  npm start')
 }
 
 main().catch((err: unknown) => {

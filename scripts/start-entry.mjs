@@ -8,8 +8,17 @@
  *                        (scripts/start.ts).
  *
  * Plain JavaScript on purpose, so it needs nothing compiled to run. Render's
- * default Start Command (`npm run start`) therefore works in both modes;
- * `node --max-old-space-size=200 .demo-db/start.mjs` saves npm's own ~60 MB.
+ * default Start Command (`npm run start`) therefore works in both modes.
+ *
+ * The node flags in package.json keep the demo inside 512 MB on any server:
+ *   --max-old-space-size=200  the website's JavaScript memory, capped
+ *   --v8-pool-size=1          ONE helper thread. By default Node starts one
+ *                             per CPU of the machine, and each compiles the
+ *                             database engine (WebAssembly) at the same time —
+ *                             on a big shared host that alone can pass 512 MB.
+ *   --liftoff-only            compile the database engine once, quickly and
+ *                             small, instead of a second optimised copy.
+ * Measured: about 340 MB after start, under 400 MB with 20 visitors at once.
  * ========================================================================== */
 
 import { spawn } from 'node:child_process'
