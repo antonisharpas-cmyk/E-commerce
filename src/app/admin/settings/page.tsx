@@ -24,6 +24,7 @@ export default async function AdminSettingsPage() {
     'support_idle_minutes',
     'tracking_url_template',
     'require_email_code',
+    'pay_in_store_enabled',
   ])
 
   return (

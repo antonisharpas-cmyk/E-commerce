@@ -1,0 +1,1 @@
+ALTER TABLE "orders" ADD COLUMN "payment_method" varchar(16) DEFAULT 'CARD' NOT NULL;

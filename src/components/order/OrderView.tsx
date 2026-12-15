@@ -15,6 +15,13 @@ const STEP_KEYS: Record<string, MessageKey> = {
   SHIPPED: 'order.stepShipped',
   DELIVERED: 'order.stepDelivered',
 }
+/* Pay at the store: no "Paid" step up front; the last step is "Collected". */
+const IN_STORE_STEP_KEYS: Record<string, MessageKey> = {
+  PLACED: 'order.stepPlaced',
+  PROCESSING: 'order.stepPreparing',
+  READY_FOR_PICKUP: 'order.stepReady',
+  DELIVERED: 'order.stepCollected',
+}
 
 export function OrderView({ full, locale }: { full: NonNullable<Awaited<ReturnType<typeof orderWithItems>>>; locale: Locale }) {
   const t = getTranslator(locale)
@@ -22,8 +29,11 @@ export function OrderView({ full, locale }: { full: NonNullable<Awaited<ReturnTy
   const o = full.order
   const money = (c: number) => formatMoney(c, locale, o.currency)
   const pickup = o.deliveryKind === 'PICKUP'
-  const steps = ['PAID', 'PROCESSING', pickup ? 'READY_FOR_PICKUP' : 'SHIPPED', 'DELIVERED']
-  const reached = steps.indexOf(o.status)
+  const inStore = o.paymentMethod === 'IN_STORE'
+  const stepKeys = inStore ? IN_STORE_STEP_KEYS : STEP_KEYS
+  const steps = inStore ? ['PLACED', 'PROCESSING', 'READY_FOR_PICKUP', 'DELIVERED'] : ['PAID', 'PROCESSING', pickup ? 'READY_FOR_PICKUP' : 'SHIPPED', 'DELIVERED']
+  const reached = Math.max(steps.indexOf(o.status), inStore ? 0 : -1)
+  const paidInStore = inStore && Boolean(o.paidAt) && payment?.status === 'SUCCEEDED'
   const addr = o.shippingAddress as { line1?: string; line2?: string | null; city?: string; postalCode?: string; locker?: string | null } | null
   const date = (d: Date | null) => (d ? d.toLocaleDateString(locale === 'el' ? 'el-GR' : locale === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 
@@ -41,7 +51,7 @@ export function OrderView({ full, locale }: { full: NonNullable<Awaited<ReturnTy
           <div>
             <p className="label text-ok">{t('order.thanksLabel')}</p>
             <h1 className="mt-2 text-[clamp(1.5rem,3.5vw,2.2rem)] font-semibold tracking-tight">
-              {t('order.title', { name: o.customerName.split(' ')[0] })}
+              {t(inStore ? 'order.titleInStore' : 'order.title', { name: o.customerName.split(' ')[0] })}
             </h1>
             <p className="mt-2 text-sm text-muted">
               {t('order.number')} <strong className="text-ink">{o.orderNumber}</strong> · {date(o.paidAt ?? o.createdAt)}
@@ -56,8 +66,7 @@ export function OrderView({ full, locale }: { full: NonNullable<Awaited<ReturnTy
               <li key={s} className="text-center">
                 <span className={`block h-1.5 rounded-full ${i <= reached ? 'bg-ink' : 'bg-line'}`} />
                 <span className={`mt-2 block text-[11px] ${i <= reached ? 'font-medium text-ink' : 'text-muted'}`} aria-current={i === reached ? 'step' : undefined}>
-                  {t(STEP_KEYS[s])}
-                  {s === 'DELIVERED' && pickup ? '' : ''}
+                  {t(stepKeys[s])}
                 </span>
               </li>
             ))}
@@ -111,6 +120,11 @@ export function OrderView({ full, locale }: { full: NonNullable<Awaited<ReturnTy
               <br />
               {o.phone}
             </p>
+            {inStore && o.status !== 'CANCELLED' && (
+              <p className={`mt-3 rounded-xl border px-4 py-3 text-sm ${paidInStore ? 'border-line text-muted' : 'border-ink font-medium'}`}>
+                {paidInStore ? t('order.paidInStore') : t('order.payAtCollection', { amount: money(o.totalCents) })}
+              </p>
+            )}
             {payment?.cardLast4 && payment.provider === 'stripe' && (
               <p className="mt-3 text-sm text-muted">{t('order.paidWith', { card: `${(payment.cardBrand ?? '').toUpperCase()} •••• ${payment.cardLast4}` })}</p>
             )}

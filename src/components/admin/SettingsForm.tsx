@@ -29,6 +29,7 @@ export type SettingsForm = {
   support_idle_minutes: number
   tracking_url_template: string
   require_email_code: boolean
+  pay_in_store_enabled: boolean
 }
 
 function Row({
@@ -67,6 +68,7 @@ export function SettingsForm({ initial }: { initial: SettingsForm }) {
     idleMinutes: String(initial.support_idle_minutes),
     trackingTemplate: initial.tracking_url_template,
     requireCode: initial.require_email_code,
+    payInStore: initial.pay_in_store_enabled,
   })
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -137,6 +139,7 @@ export function SettingsForm({ initial }: { initial: SettingsForm }) {
           support_idle_minutes: idle,
           tracking_url_template: trackingTemplate,
           require_email_code: form.requireCode,
+          pay_in_store_enabled: form.payInStore,
         }),
       })
       const data = (await res.json()) as { ok?: boolean; message?: string }
@@ -275,6 +278,21 @@ export function SettingsForm({ initial }: { initial: SettingsForm }) {
             className="h-4 w-4 accent-[var(--color-ink)]"
           />
           <span>{form.requireCode ? 'On' : 'Off'}</span>
+        </label>
+      </Row>
+
+      <Row
+        label="Pay at the store"
+        hint="Customers who collect from the store can choose to pay there, by cash or card, instead of paying online. Their order is held for them unpaid; mark it paid when they collect. BOX NOW orders are always paid online."
+      >
+        <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={form.payInStore}
+            onChange={(e) => set('payInStore', e.target.checked)}
+            className="h-4 w-4 accent-[var(--color-ink)]"
+          />
+          <span>{form.payInStore ? 'On' : 'Off'}</span>
         </label>
       </Row>
 

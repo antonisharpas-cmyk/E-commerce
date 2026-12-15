@@ -1,14 +1,19 @@
 /* ============================================================================
- * POST /api/checkout — the bag becomes an order and the customer is sent to
- * pay. Answers { ok, url }: Stripe's payment page (or, in development without
- * Stripe keys, the test payment page).
+ * POST /api/checkout: the bag becomes an order.
+ *
+ *   paymentMethod 'card'      the customer is sent to pay: { ok, url } is
+ *                             Stripe's payment page (or, in development
+ *                             without Stripe keys, the test payment page).
+ *   paymentMethod 'in_store'  collection orders only: the order is accepted
+ *                             unpaid, the pieces are set aside, and { url }
+ *                             is the order's own page (status and tracking).
  *
  * The body carries who, how to deliver and where — never a price. Totals are
  * computed again on the server from the bag (lib/orders.ts createCheckout).
  * ========================================================================== */
 
 import { z } from 'zod'
-import { CheckoutError, createCheckout, startPayment } from '@/lib/orders'
+import { CheckoutError, createCheckout, orderPath, placeInStoreOrder, startPayment } from '@/lib/orders'
 import { currentCart, json } from '@/lib/checkout-http'
 import { emailSchema, phoneSchema } from '@/lib/validation'
 import { clientKey, hit } from '@/lib/rate-limit'
@@ -30,6 +35,7 @@ const schema = z.object({
     .nullable(),
   note: z.string().trim().max(500).optional().nullable(),
   acceptTerms: z.literal(true, { message: 'Please accept the terms to continue.' }),
+  paymentMethod: z.enum(['card', 'in_store']).default('card'),
   locale: z.enum(['en', 'el', 'ru']).default('en'),
   website: z.string().max(200).optional(),
 })
@@ -58,12 +64,17 @@ export async function POST(request: Request) {
       address: parsed.data.address ?? null,
       note: parsed.data.note ?? null,
       locale: parsed.data.locale,
+      paymentMethod: parsed.data.paymentMethod === 'in_store' ? 'IN_STORE' : 'CARD',
     })
+    if (order.paymentMethod === 'IN_STORE') {
+      const placed = await placeInStoreOrder(order.id)
+      return json({ ok: true, url: orderPath(placed), orderNumber: placed.orderNumber })
+    }
     const url = await startPayment(order)
     return json({ ok: true, url, orderNumber: order.orderNumber })
   } catch (err) {
     if (err instanceof CheckoutError) {
-      return json({ ok: false, error: err.code, message: err.message, ...err.detail }, err.code === 'PAYMENTS_UNAVAILABLE' ? 503 : 409)
+      return json({ ok: false, error: err.code, message: err.message, ...err.detail }, err.code === 'PAYMENTS_UNAVAILABLE' ? 503 : err.code === 'PAYMENT_METHOD' ? 422 : 409)
     }
     console.error('[api/checkout] failed', err)
     return json({ ok: false, error: 'FAILED', message: 'Something went wrong. Your card has not been charged. Please try again.' }, 500)

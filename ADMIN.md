@@ -97,6 +97,16 @@ Open an order and use the **Next step** buttons:
 stock (it asks first). There is no BOX NOW API link yet: the parcel is created
 in BOX NOW's own system and its number typed here.
 
+**Pay at the store.** When the customer collects from the shop, checkout can
+also offer *Pay at the store* (Settings, *Pay at the store*). The order is
+placed straight away without a card: it shows in the list with a **Pay at the
+store** label, the pieces come off the shelf for that customer, and it starts
+at *Preparing*. Move it on as usual with **Ready to collect**. When the
+customer comes in, take the amount shown in the order and press **Collected,
+paid in cash** or **Collected, paid by card**: that records the payment and
+marks it collected. Cancelling an unpaid one just puts the pieces back. The
+customer follows every step on their order page and in *Track your order*.
+
 ### Overview — `/admin`
 
 Four blocks:
@@ -362,6 +372,7 @@ Saved here, used by the shop on the next page load. No deploy, no developer.
 | Customer-service email | Where "New customer support conversation" emails go. Empty = the shop's contact email in `src/config/brand.ts`. |
 | Close a quiet conversation after | Minutes without a message before a chat closes by itself and the customer is emailed a copy. 2–240, default 10. |
 | BOX NOW tracking link | The web address customers use to follow a parcel, with `{number}` where the parcel number goes (https only). Empty = the number is shown without a link. |
+| Pay at the store | On (default): for collection from the shop, checkout offers paying in cash or by card when collecting. Off: every order is paid online by card. BOX NOW orders are always paid online. |
 | New accounts confirm their email with a code | On (default): sign-up sends a 6-digit code and no account exists until it is entered. Off: the account is created and signed in at once (the offers tick then asks for a newsletter confirmation by email first). Leave it on unless email sending is down. |
 
 ---

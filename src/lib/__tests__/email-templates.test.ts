@@ -104,6 +104,26 @@ describe('variables', () => {
     expect(withIt.text).toContain('CY123')
   })
 
+  it('"Ready to collect" asks for payment only when there is something to pay at the store', () => {
+    const ready = templateDef('order_ready_for_pickup')
+    const vars = { customer_name: 'Maria', order_number: 'SF-1', order_url: '/x', pickup_address: 'Larnaca store', opening_hours: 'Mon to Fri' }
+    for (const locale of ['en', 'el', 'ru'] as const) {
+      const paid = render(ready, wordsFor(ready, locale), vars, { siteBase: SITE })
+      const due = render(ready, wordsFor(ready, locale), { ...vars, payment_due: '€18.00' }, { siteBase: SITE })
+      expect(paid.text).not.toContain('€18.00')
+      expect(paid.text).toContain('Larnaca store')
+      expect(due.text).toContain('€18.00')
+      expect(due.text).toContain('Larnaca store')
+    }
+  })
+
+  it('the pay-at-the-store order email never says it is paid', () => {
+    const def = templateDef('order_received_in_store')
+    const r = render(def, wordsFor(def, 'en'), { customer_name: 'Maria', order_number: 'SF-1', order_url: '/x', order_total: '€18.00', pickup_address: 'Larnaca store' }, { siteBase: SITE })
+    expect(r.text).toContain('To pay when you collect: €18.00')
+    expect(r.text).not.toMatch(/\bpaid\b/i)
+  })
+
   it('ignores a variable the email does not offer', () => {
     const w = { subject: 'Hi {{customer_name}}', body: 'Code {{code}} for {{customer_name}}' }
     const r = render(def, w, { customer_name: 'Maria', code: '123456' }, { siteBase: SITE })

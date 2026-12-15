@@ -39,7 +39,7 @@ import type { Locale } from '@/config/brand'
 import { getCartView } from '@/lib/cart'
 import { reserveForCart } from '@/lib/inventory'
 import { generateOrderNumber } from '@/lib/pricing'
-import { getSettings } from '@/lib/settings'
+import { getSetting, getSettings } from '@/lib/settings'
 import { siteUrl } from '@/lib/email'
 import { sign, verifySigned } from '@/lib/signed'
 import { tField } from '@/i18n/field'
@@ -65,7 +65,8 @@ export class CheckoutError extends Error {
       | 'PROMO_INVALID'
       | 'PAYMENTS_UNAVAILABLE'
       | 'NOT_FOUND'
-      | 'BAD_STATUS',
+      | 'BAD_STATUS'
+      | 'PAYMENT_METHOD',
     public detail?: Record<string, unknown>,
   ) {
     super(message)
@@ -98,8 +99,11 @@ export function stripe(): Stripe | null {
 }
 
 /** Without Stripe keys, development gets a pretend payment page so the whole
- *  flow can be tried on a laptop. Never in production. */
-export const testPaymentsAllowed = () => !stripe() && process.env.NODE_ENV !== 'production'
+ *  flow can be tried on a laptop. Never in a real shop: only in development,
+ *  or on the free-plan demo (DATABASE_MODE=demo), where nothing is real and
+ *  everything resets on the next restart. With Stripe keys, never. */
+export const testPaymentsAllowed = () =>
+  !stripe() && (process.env.NODE_ENV !== 'production' || (process.env.DATABASE_MODE ?? '').trim().toLowerCase() === 'demo')
 
 /* ============================================================= checkout == */
 
@@ -113,9 +117,14 @@ export type CheckoutInput = {
   address?: { line1: string; line2?: string | null; city: string; postalCode: string; locker?: string | null } | null
   note?: string | null
   locale: Locale
+  /** CARD: pay online now. IN_STORE: pay at the store when collecting. */
+  paymentMethod?: PaymentMethod
 }
 
+export type PaymentMethod = 'CARD' | 'IN_STORE'
+
 export async function createCheckout(input: CheckoutInput): Promise<OrderRow> {
+  const method: PaymentMethod = input.paymentMethod === 'IN_STORE' ? 'IN_STORE' : 'CARD'
   const [option] = await db
     .select()
     .from(deliveryOptions)
@@ -124,6 +133,16 @@ export async function createCheckout(input: CheckoutInput): Promise<OrderRow> {
   if (!option) throw new CheckoutError('Choose how you want to receive your order.', 'DELIVERY_REQUIRED')
   if (option.kind === 'SHIPPING' && !input.address) {
     throw new CheckoutError('Add the delivery address.', 'ADDRESS_REQUIRED')
+  }
+  /* Paying at the store is only for collecting there, and only while the
+     shop offers it. Checked here, whatever the browser sent. */
+  if (method === 'IN_STORE') {
+    if (option.kind !== 'PICKUP') {
+      throw new CheckoutError('Paying at the store is only possible when you collect from the store.', 'PAYMENT_METHOD')
+    }
+    if (!(await getSetting('pay_in_store_enabled'))) {
+      throw new CheckoutError('Paying at the store is not available right now. Please pay by card.', 'PAYMENT_METHOD')
+    }
   }
 
   const first = await getCartView(input.cartId, { email: input.email, userId: input.userId, locale: input.locale })
@@ -179,6 +198,7 @@ export async function createCheckout(input: CheckoutInput): Promise<OrderRow> {
         phone: input.phone.trim(),
         customerName: input.name.trim(),
         status: 'PAYMENT_PENDING',
+        paymentMethod: method,
         deliveryKind: option.kind,
         deliveryOptionId: option.id,
         deliveryOptionName: option.name,
@@ -234,7 +254,12 @@ export async function createCheckout(input: CheckoutInput): Promise<OrderRow> {
       }),
     )
 
-    await tx.insert(payments).values({ orderId: order.id, provider: stripe() ? 'stripe' : 'test', amountCents: order.totalCents, currency: order.currency })
+    await tx.insert(payments).values({
+      orderId: order.id,
+      provider: method === 'IN_STORE' ? 'in_store' : stripe() ? 'stripe' : 'test',
+      amountCents: order.totalCents,
+      currency: order.currency,
+    })
     return order
   })
 }
@@ -343,6 +368,74 @@ async function takeStock(tx: Tx, order: OrderRow): Promise<string[]> {
   return shortages
 }
 
+/**
+ * The order is accepted: its held stock becomes the sale, the promo code
+ * counts as used, and what was bought leaves the bag. Shared by a card
+ * payment (markOrderPaid) and an order to pay at the store (placeInStoreOrder).
+ * Returns notes for staff, e.g. a size that ran out in the meantime.
+ */
+async function acceptOrder(tx: Tx, order: OrderRow): Promise<string[]> {
+  const notes: string[] = []
+  const shortages = await takeStock(tx, order)
+  if (shortages.length) {
+    notes.push(
+      order.paymentMethod === 'IN_STORE'
+        ? `Not enough stock for: ${shortages.join(', ')}. Contact the customer before they come to collect.`
+        : `Not enough stock after payment: ${shortages.join(', ')}. Contact the customer and refund or replace.`,
+    )
+  }
+
+  if (order.promoCodeId) {
+    const inserted = await tx
+      .insert(promoCodeUsage)
+      .values({ promoCodeId: order.promoCodeId, orderId: order.id, userId: order.userId, email: order.email, discountCents: order.promoCodeDiscountCents })
+      .onConflictDoNothing()
+      .returning({ id: promoCodeUsage.id })
+    if (inserted.length) await tx.update(promoCodes).set({ timesUsed: sql`${promoCodes.timesUsed} + 1` }).where(eq(promoCodes.id, order.promoCodeId))
+  }
+
+  /* The bag is done with: what was ordered leaves it. */
+  if (order.cartId) {
+    const items = await tx.select({ variantId: orderItems.variantId }).from(orderItems).where(eq(orderItems.orderId, order.id))
+    const ids = items.map((i) => i.variantId).filter((v): v is string => !!v)
+    if (ids.length) await tx.delete(cartItems).where(and(eq(cartItems.cartId, order.cartId), inArray(cartItems.variantId, ids)))
+    await tx.update(carts).set({ appliedPromoCodeId: null, updatedAt: new Date() }).where(eq(carts.id, order.cartId))
+  }
+  return notes
+}
+
+/**
+ * An order to pay at the store: accepted straight away, unpaid. The pieces
+ * are set aside for the customer (taken off the shelf), the order goes to
+ * staff as "Preparing", and the customer gets "Order received, pay when you
+ * collect". Payment is recorded when staff mark it collected.
+ */
+export async function placeInStoreOrder(orderId: string): Promise<OrderRow> {
+  const placed = await db.transaction(async (tx) => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update')
+    if (!order) throw new CheckoutError('Order not found.', 'NOT_FOUND')
+    if (order.paymentMethod !== 'IN_STORE' || order.status !== 'PAYMENT_PENDING') return order
+    const notes = await acceptOrder(tx, order)
+    const [updated] = await tx
+      .update(orders)
+      .set({
+        status: 'PROCESSING',
+        updatedAt: new Date(),
+        adminNote: notes.length ? [order.adminNote, ...notes].filter(Boolean).join('\n') : order.adminNote,
+      })
+      .where(eq(orders.id, order.id))
+      .returning()
+    return updated
+  })
+  try {
+    const { orderCreated } = await import('@/lib/automations')
+    await orderCreated(orderId)
+  } catch (err) {
+    console.error('[orders] order email scheduling failed', err)
+  }
+  return placed
+}
+
 export type PaidInfo = {
   provider: 'stripe' | 'test'
   sessionId?: string | null
@@ -362,6 +455,8 @@ export async function markOrderPaid(orderId: string, info: PaidInfo): Promise<{ 
     const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).for('update')
     if (!order) return { changed: false, order: null }
     if (order.status !== 'PAYMENT_PENDING' && order.status !== 'CANCELLED') return { changed: false, order }
+    /* Paid at the store: recorded by staff (setOrderStatus), never here. */
+    if (order.paymentMethod === 'IN_STORE') return { changed: false, order }
     if (order.status === 'CANCELLED' && order.paidAt) return { changed: false, order }
 
     const notes: string[] = []
@@ -369,17 +464,7 @@ export async function markOrderPaid(orderId: string, info: PaidInfo): Promise<{ 
     if (info.amountCents !== order.totalCents) {
       notes.push(`Amount paid (${info.amountCents}) differs from the order total (${order.totalCents}).`)
     }
-    const shortages = await takeStock(tx, order)
-    if (shortages.length) notes.push(`Not enough stock after payment: ${shortages.join(', ')}. Contact the customer and refund or replace.`)
-
-    if (order.promoCodeId) {
-      const inserted = await tx
-        .insert(promoCodeUsage)
-        .values({ promoCodeId: order.promoCodeId, orderId: order.id, userId: order.userId, email: order.email, discountCents: order.promoCodeDiscountCents })
-        .onConflictDoNothing()
-        .returning({ id: promoCodeUsage.id })
-      if (inserted.length) await tx.update(promoCodes).set({ timesUsed: sql`${promoCodes.timesUsed} + 1` }).where(eq(promoCodes.id, order.promoCodeId))
-    }
+    notes.push(...(await acceptOrder(tx, order)))
 
     const now = new Date()
     const [updated] = await tx
@@ -409,13 +494,6 @@ export async function markOrderPaid(orderId: string, info: PaidInfo): Promise<{ 
       })
       .where(eq(payments.orderId, order.id))
 
-    /* The bag is done with: what was bought leaves it. */
-    if (order.cartId) {
-      const items = await tx.select({ variantId: orderItems.variantId }).from(orderItems).where(eq(orderItems.orderId, order.id))
-      const ids = items.map((i) => i.variantId).filter((v): v is string => !!v)
-      if (ids.length) await tx.delete(cartItems).where(and(eq(cartItems.cartId, order.cartId), inArray(cartItems.variantId, ids)))
-      await tx.update(carts).set({ appliedPromoCodeId: null, updatedAt: now }).where(eq(carts.id, order.cartId))
-    }
     return { changed: true, order: updated }
   })
 
@@ -637,7 +715,7 @@ export function trackingUrlFor(number: string, template: string) {
 export async function setOrderStatus(
   orderId: string,
   next: OrderStatus,
-  opts: { trackingNumber?: string | null; note?: string | null } = {},
+  opts: { trackingNumber?: string | null; note?: string | null; paidWith?: 'CASH' | 'CARD' | null } = {},
 ): Promise<OrderRow> {
   const { tracking_url_template: template } = await getSettings(['tracking_url_template'])
   const [current] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1)
@@ -647,6 +725,11 @@ export async function setOrderStatus(
   }
   const tracking = opts.trackingNumber?.trim() || null
   if (next === 'SHIPPED' && !tracking) throw new CheckoutError('Enter the BoxNow parcel number first.', 'BAD_STATUS')
+  /* An order paid at the store is handed over only once it is paid. */
+  const collectingUnpaid = current.paymentMethod === 'IN_STORE' && !current.paidAt && next === 'DELIVERED'
+  if (collectingUnpaid && !opts.paidWith) {
+    throw new CheckoutError('Choose how the customer paid: cash or card.', 'BAD_STATUS')
+  }
 
   let refundNote: string | null = null
   if (next === 'CANCELLED') {
@@ -659,7 +742,10 @@ export async function setOrderStatus(
       refundNote = 'Refunded in full through Stripe.'
     } else if (payment?.status === 'SUCCEEDED') {
       await db.update(payments).set({ status: 'REFUNDED', refundedCents: payment.amountCents, updatedAt: new Date() }).where(eq(payments.id, payment.id))
-      refundNote = 'Test payment marked refunded.'
+      refundNote = payment.provider.startsWith('in_store') ? 'Paid at the store: give the money back at the store.' : 'Test payment marked refunded.'
+    } else if (payment?.status === 'PENDING') {
+      /* Never paid (to pay at the store): nothing to refund. */
+      await db.update(payments).set({ status: 'CANCELLED', updatedAt: new Date() }).where(eq(payments.id, payment.id))
     }
   }
 
@@ -679,12 +765,19 @@ export async function setOrderStatus(
         updatedAt: now,
         ...(next === 'SHIPPED' ? { shippedAt: now, trackingNumber: tracking, trackingUrl: trackingUrlFor(tracking ?? '', template) } : {}),
         ...(next === 'DELIVERED' ? { deliveredAt: now } : {}),
+        ...(collectingUnpaid ? { paidAt: now } : {}),
         ...(next === 'CANCELLED' ? { cancelledAt: now } : {}),
         adminNote: [current.adminNote, refundNote, opts.note?.trim()].filter(Boolean).join('\n') || null,
       })
       .where(and(eq(orders.id, orderId), eq(orders.status, current.status)))
       .returning()
     if (!row) throw new CheckoutError('Someone else changed this order a moment ago. Reload and try again.', 'BAD_STATUS')
+    if (collectingUnpaid) {
+      await tx
+        .update(payments)
+        .set({ status: 'SUCCEEDED', provider: opts.paidWith === 'CASH' ? 'in_store_cash' : 'in_store_card', amountCents: row.totalCents, paidAt: now, updatedAt: now })
+        .where(eq(payments.orderId, orderId))
+    }
     return row
   })
 
@@ -725,6 +818,7 @@ export async function listOrders(opts: { status?: string; q?: string; page?: num
       email: orders.email,
       status: orders.status,
       deliveryKind: orders.deliveryKind,
+      paymentMethod: orders.paymentMethod,
       totalCents: orders.totalCents,
       createdAt: orders.createdAt,
       paidAt: orders.paidAt,

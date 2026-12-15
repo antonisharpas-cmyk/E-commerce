@@ -182,6 +182,7 @@ const HANDLERS: Partial<Record<TemplateKey, (job: Job, now: Date) => Promise<Pre
   back_in_stock: prepareBackInStock,
   review_request: prepareOrder,
   order_received: prepareOrder,
+  order_received_in_store: prepareOrder,
   payment_confirmed: prepareOrder,
   order_confirmed: prepareOrder,
   order_preparing: prepareOrder,
@@ -486,7 +487,8 @@ export async function orderCreated(orderId: string) {
     ),
     `Ordered (${order.orderNumber}).`,
   )
-  await orderEvent(orderId, 'order_received', 'Order placed.')
+  if (order.paymentMethod === 'IN_STORE') await orderEvent(orderId, 'order_received_in_store', 'Order placed, to pay at the store.')
+  else await orderEvent(orderId, 'order_received', 'Order placed.')
 }
 
 /** An order's status moved: the matching email, if there is one. The
@@ -561,6 +563,7 @@ async function prepareOrder(job: Job, now: Date): Promise<Prepared> {
       pickup_address: `${BRAND.contact.pickupName}, ${BRAND.contact.addressLines.join(', ')}`,
       opening_hours: BRAND.contact.openingHours,
       refund_amount: refund,
+      payment_due: order.paymentMethod === 'IN_STORE' && !order.paidAt ? formatMoney(order.totalCents, locale) : '',
     },
   }
 }

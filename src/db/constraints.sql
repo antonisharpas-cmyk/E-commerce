@@ -87,20 +87,32 @@ ALTER TABLE orders ADD CONSTRAINT orders_amounts_non_negative
 
 -- The order total must actually be the sum of its parts. This is the line that
 -- catches a pricing bug before Stripe charges the wrong amount.
+-- subtotal_cents is already after sale prices and promotions (lib/pricing.ts:
+-- the sum of the lines' final prices); promotion_discount_cents only records
+-- how much those saved against the full prices. So only the promo code comes
+-- off the subtotal here.
 ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_total_is_consistent;
 ALTER TABLE orders ADD CONSTRAINT orders_total_is_consistent
   CHECK (
     total_cents =
       subtotal_cents
-      - promotion_discount_cents
       - promo_code_discount_cents
       + delivery_cents
   );
 
--- Discounts can never exceed what is being discounted.
+-- Discounts can never exceed what is being discounted: the promo code comes
+-- off the subtotal, which is already after sale prices.
 ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_discount_within_subtotal;
 ALTER TABLE orders ADD CONSTRAINT orders_discount_within_subtotal
-  CHECK (promotion_discount_cents + promo_code_discount_cents <= subtotal_cents);
+  CHECK (promo_code_discount_cents <= subtotal_cents);
+
+-- Two ways to pay, and paying at the store only works when collecting there.
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_method_known;
+ALTER TABLE orders ADD CONSTRAINT orders_payment_method_known
+  CHECK (payment_method IN ('CARD', 'IN_STORE'));
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_in_store_payment_is_collection;
+ALTER TABLE orders ADD CONSTRAINT orders_in_store_payment_is_collection
+  CHECK (payment_method <> 'IN_STORE' OR delivery_kind = 'PICKUP');
 
 ALTER TABLE order_items DROP CONSTRAINT IF EXISTS order_items_sane;
 ALTER TABLE order_items ADD CONSTRAINT order_items_sane

@@ -8,6 +8,8 @@
  *   3. How to receive it: collect in the shop (free), or BoxNow delivery to
  *      your address (price and free-delivery rule from the shop's settings).
  *   4. Pay → Stripe's secure payment page. Card details never reach us.
+ *      Or, for collection in the shop (when the shop allows it), place the
+ *      order now and pay at the counter when collecting (cash or card).
  *
  * Totals shown here are the server's, plus the delivery price the server
  * quoted for each option. The server prices everything again when "Pay" is
@@ -62,6 +64,7 @@ export function CheckoutForm({
   locale,
   signedIn,
   testPayments,
+  payInStoreEnabled = false,
   prefill,
   options,
   summary,
@@ -69,6 +72,7 @@ export function CheckoutForm({
   locale: Locale
   signedIn: boolean
   testPayments: boolean
+  payInStoreEnabled?: boolean
   prefill: Prefill
   options: Option[]
   summary: Summary
@@ -94,6 +98,7 @@ export function CheckoutForm({
     note: '',
   })
   const [optionId, setOptionId] = useState(options[0]?.id ?? '')
+  const [payChoice, setPayChoice] = useState<'card' | 'in_store'>('card')
   const [terms, setTerms] = useState(false)
   const [website, setWebsite] = useState('')
   const [fe, setFe] = useState<Record<string, string>>({})
@@ -102,6 +107,9 @@ export function CheckoutForm({
 
   const option = options.find((o) => o.id === optionId)
   const shipping = option?.kind === 'SHIPPING'
+  /* Paying at the shop only exists for collection; shipping always pays by card. */
+  const canPayInStore = payInStoreEnabled && option?.kind === 'PICKUP'
+  const payInStore = canPayInStore && payChoice === 'in_store'
   const total = summary.subtotalAfterDiscounts + (option?.priceCents ?? 0)
   const vat = Math.round(total - (total * 10_000) / (10_000 + summary.vatRateBp))
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -201,6 +209,7 @@ export function CheckoutForm({
           deliveryOptionId: optionId,
           address: shipping ? { line1: f.line1, line2: f.line2 || null, city: f.city, postalCode: f.postalCode } : null,
           note: f.note || null,
+          paymentMethod: payInStore ? 'in_store' : 'card',
           acceptTerms: true,
           locale,
           website,
@@ -294,6 +303,21 @@ export function CheckoutForm({
             ))}
           </fieldset>
           {fe.delivery && <p role="alert" className="mt-1.5 text-xs text-sale">{fe.delivery}</p>}
+
+          {canPayInStore && (
+            <fieldset className="mt-6 space-y-3">
+              <legend className="label mb-3">{t('checkout.payment')}</legend>
+              {(['card', 'in_store'] as const).map((m) => (
+                <label key={m} className={`rounded-xl flex cursor-pointer items-start gap-3 border p-4 transition-colors ${payChoice === m ? 'border-ink' : 'border-line hover:border-ink-soft'}`}>
+                  <input type="radio" name="payment" checked={payChoice === m} onChange={() => setPayChoice(m)} className="mt-1 accent-[var(--color-ink)]" />
+                  <span className="flex-1">
+                    <span className="block font-medium">{m === 'card' ? t('checkout.payCard') : t('checkout.payInStore')}</span>
+                    <span className="mt-0.5 block text-sm text-muted">{m === 'card' ? t('checkout.payCardNote') : t('checkout.payInStoreNote')}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
 
           {shipping && (
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
@@ -390,9 +414,9 @@ export function CheckoutForm({
             </p>
           )}
           <button type="submit" disabled={busy || Boolean(summary.promoCodeError)} className={`${button.primary} mt-5 w-full`}>
-            {busy ? t('checkout.redirecting') : t('checkout.pay', { amount: money(total) })}
+            {busy ? (payInStore ? t('checkout.placing') : t('checkout.redirecting')) : payInStore ? t('checkout.placeOrder', { amount: money(total) }) : t('checkout.pay', { amount: money(total) })}
           </button>
-          <p className="mt-3 text-center text-xs text-muted">{testPayments ? t('checkout.testMode') : t('checkout.secure')}</p>
+          <p className="mt-3 text-center text-xs text-muted">{payInStore ? t('checkout.payInStoreFoot') : testPayments ? t('checkout.testMode') : t('checkout.secure')}</p>
           <Link href={`${base}/cart`} className="mt-3 block text-center text-xs text-muted underline hover:text-ink">
             {t('checkout.editBag')}
           </Link>

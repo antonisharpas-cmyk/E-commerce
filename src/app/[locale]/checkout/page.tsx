@@ -19,6 +19,7 @@ import { getCartView } from '@/lib/cart'
 import { currentCart } from '@/lib/checkout-http'
 import { formatMoney, quoteDelivery } from '@/lib/pricing'
 import { testPaymentsAllowed } from '@/lib/orders'
+import { getSetting } from '@/lib/settings'
 import { CheckoutForm } from '@/components/checkout/CheckoutForm'
 import { button } from '@/components/ui'
 
@@ -78,6 +79,7 @@ export default async function CheckoutPage({
         locale={locale}
         signedIn={Boolean(user)}
         testPayments={testPaymentsAllowed()}
+        payInStoreEnabled={await getSetting('pay_in_store_enabled')}
         prefill={{
           name: user ? `${user.firstName} ${user.lastName}`.trim() : '',
           email: user?.email ?? '',

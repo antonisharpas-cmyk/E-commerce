@@ -102,10 +102,15 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                     {o.adminNote && /stock|differs|check this/i.test(o.adminNote) && <span className="ml-2 text-xs text-sale">needs a look</span>}
                   </td>
                   <td className="px-4 py-3">{o.customerName}<span className="block text-xs text-muted">{o.email}</span></td>
-                  <td className="px-4 py-3 text-muted">{o.deliveryKind === 'PICKUP' ? 'Collect in store' : 'BOX NOW'}</td>
+                  <td className="px-4 py-3 text-muted">
+                    {o.deliveryKind === 'PICKUP' ? 'Collect in store' : 'BOX NOW'}
+                    {o.paymentMethod === 'IN_STORE' && (
+                      <span className={`mt-0.5 block text-xs ${o.paidAt ? 'text-muted' : 'font-medium text-amber-700'}`}>{o.paidAt ? 'Paid at the store' : 'Pay at the store'}</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3 tabular-nums">{formatMoney(o.totalCents)}</td>
                   <td className="px-4 py-3"><Pill tone={statusTone(o.status)}>{STATUS_LABEL[o.status] ?? o.status}</Pill></td>
-                  <td className="px-4 py-3 text-muted">{when(o.paidAt ?? o.createdAt)}</td>
+                  <td className="px-4 py-3 text-muted">{when(o.paymentMethod === 'IN_STORE' ? o.createdAt : (o.paidAt ?? o.createdAt))}</td>
                 </tr>
               ))}
             </tbody>

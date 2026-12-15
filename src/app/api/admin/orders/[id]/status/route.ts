@@ -11,6 +11,8 @@ const schema = z.object({
   status: z.enum(['PROCESSING', 'READY_FOR_PICKUP', 'SHIPPED', 'DELIVERED', 'CANCELLED']),
   trackingNumber: z.string().trim().max(80).optional().nullable(),
   note: z.string().trim().max(500).optional().nullable(),
+  /* Pay at the store: how the customer paid when collecting. */
+  paidWith: z.enum(['CASH', 'CARD']).optional().nullable(),
 })
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -22,7 +24,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!parsed.success) return Response.json({ ok: false, message: 'That was not valid.' }, { status: 422 })
   try {
     const order = await setOrderStatus(id, parsed.data.status, parsed.data)
-    await audit({ actor: guard.user, action: `order.${parsed.data.status.toLowerCase()}`, entity: 'order', entityId: id, diff: { trackingNumber: parsed.data.trackingNumber ?? null } })
+    await audit({ actor: guard.user, action: `order.${parsed.data.status.toLowerCase()}`, entity: 'order', entityId: id, diff: { trackingNumber: parsed.data.trackingNumber ?? null, paidWith: parsed.data.paidWith ?? null } })
     return Response.json({ ok: true, status: order.status })
   } catch (err) {
     if (err instanceof CheckoutError) return Response.json({ ok: false, error: err.code, message: err.message }, { status: err.code === 'NOT_FOUND' ? 404 : 409 })

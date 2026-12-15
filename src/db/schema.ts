@@ -480,6 +480,11 @@ export const orders = pgTable(
     customerName: varchar('customer_name', { length: 160 }).notNull(),
 
     status: orderStatusEnum('status').notNull().default('PENDING'),
+    /* How the customer pays: CARD (online, through Stripe, before the order
+       is accepted) or IN_STORE (cash or card at the store, when they collect;
+       only for collection orders). An IN_STORE order is accepted unpaid and
+       paidAt is set when staff mark it collected and paid. */
+    paymentMethod: varchar('payment_method', { length: 16 }).notNull().default('CARD'),
 
     deliveryKind: deliveryKindEnum('delivery_kind').notNull(),
     deliveryOptionId: uuid('delivery_option_id'),

@@ -24,6 +24,14 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const addr = o.shippingAddress as { line1?: string; line2?: string | null; city?: string; postalCode?: string; locker?: string | null } | null
   const when = (d: Date | null) => (d ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Nicosia' }) : 'Not yet')
   const money = (c: number) => formatMoney(c, 'en', o.currency)
+  const inStore = o.paymentMethod === 'IN_STORE'
+  const PROVIDER: Record<string, string> = {
+    test: 'test payment (no Stripe)',
+    stripe: 'Stripe',
+    in_store: 'to pay at the store',
+    in_store_cash: 'cash at the store',
+    in_store_card: 'card at the store',
+  }
 
   return (
     <>
@@ -110,14 +118,22 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
         <aside className="space-y-6">
           <section className="rounded-2xl border border-line bg-paper p-5">
             <h2 className="label mb-3 text-muted">Next step</h2>
-            <OrderActions orderId={o.id} steps={nextSteps(o)} delivery={o.deliveryKind} paidByCard={payment?.provider === 'stripe' && payment.status === 'SUCCEEDED'} />
+            <OrderActions
+              orderId={o.id} steps={nextSteps(o)} delivery={o.deliveryKind} paidByCard={payment?.provider === 'stripe' && payment.status === 'SUCCEEDED'}
+              payInStoreDue={inStore && !o.paidAt ? money(o.totalCents) : null}
+            />
           </section>
           <section className="rounded-2xl border border-line bg-paper p-5 text-sm">
             <h2 className="label mb-3 text-muted">Payment</h2>
+            {inStore && !o.paidAt && o.status !== 'CANCELLED' && (
+              <p className="rounded-xl mb-3 border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-amber-900">
+                Pay at the store: take {money(o.totalCents)} when the customer collects.
+              </p>
+            )}
             {payment ? (
               <dl className="space-y-1">
                 <div className="flex justify-between"><dt className="text-muted">Status</dt><dd>{payment.status.toLowerCase().replace('_', ' ')}</dd></div>
-                <div className="flex justify-between"><dt className="text-muted">By</dt><dd>{payment.provider === 'test' ? 'test payment (no Stripe)' : 'Stripe'}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">By</dt><dd>{PROVIDER[payment.provider] ?? payment.provider}</dd></div>
                 {payment.cardLast4 && <div className="flex justify-between"><dt className="text-muted">Card</dt><dd>{(payment.cardBrand ?? '').toUpperCase()} •••• {payment.cardLast4}</dd></div>}
                 <div className="flex justify-between"><dt className="text-muted">Amount</dt><dd>{money(payment.amountCents)}</dd></div>
                 {payment.refundedCents > 0 && <div className="flex justify-between"><dt className="text-muted">Refunded</dt><dd>{money(payment.refundedCents)}</dd></div>}

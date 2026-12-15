@@ -36,6 +36,7 @@ export const SETTING_DEFAULTS: {
   email_test_address: string
   tracking_url_template: string
   require_email_code: boolean
+  pay_in_store_enabled: boolean
 } = {
   /* Free delivery over this amount, in cents. Section 14: NOT hardcoded —
      this is only the value used before an admin has ever saved one. */
@@ -87,6 +88,9 @@ export const SETTING_DEFAULTS: {
   /* New accounts confirm their email with a 6-digit code. Switch off only
      while the site cannot send email: accounts are then created at once. */
   require_email_code: true,
+  /* Customers collecting from the store may choose to pay there, by cash or
+     card, instead of paying online. Off = card online only. */
+  pay_in_store_enabled: true,
 }
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS

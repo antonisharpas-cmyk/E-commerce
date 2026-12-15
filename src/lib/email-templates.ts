@@ -50,6 +50,7 @@ export type TemplateKey =
   | 'back_in_stock'
   | 'review_request'
   | 'order_received'
+  | 'order_received_in_store'
   | 'payment_confirmed'
   | 'order_confirmed'
   | 'order_preparing'
@@ -114,6 +115,7 @@ export const VARIABLES: Record<string, VarDef> = {
   pickup_address: { label: 'Store address for collection', sample: 'Larnaca store' },
   opening_hours: { label: 'Store opening hours', sample: BRAND.contact.openingHours },
   refund_amount: { label: 'Refunded amount, when there is one', sample: '€55.00' },
+  payment_due: { label: 'Amount to pay at the store (left out when already paid)', sample: '€125.00' },
   conversation_date: { label: 'When the conversation started', sample: '30 Sept 2026, 12:53' },
   transcript: {
     label: 'The whole conversation',
@@ -545,6 +547,11 @@ function orderTemplates(): TemplateDef[] {
       el: { subject: 'Λάβαμε την παραγγελία {{order_number}}', body: 'Ευχαριστούμε {{customer_name}}, η παραγγελία σου επιβεβαιώθηκε και πληρώθηκε.\n\nΠαραγγελία: {{order_number}}\nΠοσό πληρωμής: {{order_total}}\n\n{{order_items}}\n\nΘα σε ενημερώνουμε σε κάθε βήμα.', cta: view.el },
       ru: { subject: 'Заказ {{order_number}} получен', body: 'Спасибо, {{customer_name}}, ваш заказ подтверждён и оплачен.\n\nЗаказ: {{order_number}}\nОплачено: {{order_total}}\n\n{{order_items}}\n\nМы напишем, когда он будет продвигаться.', cta: view.ru },
     }),
+    base('order_received_in_store', 'Order received, pay at the store', 'Order placed to pay at the store', ['order_total', 'order_items', 'pickup_address'], {
+      en: { subject: 'Order {{order_number}} received', body: 'Thanks {{customer_name}}, we have your order and are setting your pieces aside.\n\nOrder: {{order_number}}\nTo pay when you collect: {{order_total}} (cash or card)\nCollect from: {{pickup_address}}\n\n{{order_items}}\n\nWe will email you when it is ready to collect.', cta: view.en },
+      el: { subject: 'Λάβαμε την παραγγελία {{order_number}}', body: 'Ευχαριστούμε {{customer_name}}, λάβαμε την παραγγελία σου και κρατάμε τα κομμάτια σου στην άκρη.\n\nΠαραγγελία: {{order_number}}\nΠληρωμή κατά την παραλαβή: {{order_total}} (μετρητά ή κάρτα)\nΠαραλαβή από: {{pickup_address}}\n\n{{order_items}}\n\nΘα σου στείλουμε email όταν είναι έτοιμη για παραλαβή.', cta: view.el },
+      ru: { subject: 'Заказ {{order_number}} получен', body: 'Спасибо, {{customer_name}}, мы получили ваш заказ и отложили его для вас.\n\nЗаказ: {{order_number}}\nК оплате при получении: {{order_total}} (наличные или карта)\nЗабрать: {{pickup_address}}\n\n{{order_items}}\n\nМы напишем, когда заказ будет готов к выдаче.', cta: view.ru },
+    }),
     base('payment_confirmed', 'Payment confirmed', 'Payment succeeded', ['order_total'], {
       en: { subject: 'Payment received for {{order_number}}', body: 'We’ve received your payment of {{order_total}} for order {{order_number}}. We’re getting it ready.', cta: view.en },
       el: { subject: 'Λάβαμε την πληρωμή για την {{order_number}}', body: 'Λάβαμε την πληρωμή σου {{order_total}} για την παραγγελία {{order_number}}. Την ετοιμάζουμε.', cta: view.el },
@@ -560,11 +567,11 @@ function orderTemplates(): TemplateDef[] {
       el: { subject: 'Ετοιμάζουμε την παραγγελία {{order_number}}', body: 'Η παραγγελία σου {{order_number}} συσκευάζεται.', cta: view.el },
       ru: { subject: 'Готовим заказ {{order_number}}', body: 'Ваш заказ {{order_number}} собирается и упаковывается.', cta: view.ru },
     }),
-    base('order_ready_for_pickup', 'Ready to collect', 'Status → ready for pickup', ['pickup_address', 'opening_hours'], {
-      en: { subject: 'Order {{order_number}} is ready to collect', body: 'Your order {{order_number}} is ready.\n\nCollect from: {{pickup_address}}\nOpen: {{opening_hours}}\n\nBring your order number.', cta: view.en },
-      el: { subject: 'Η παραγγελία {{order_number}} είναι έτοιμη για παραλαβή', body: 'Η παραγγελία σου {{order_number}} είναι έτοιμη.\n\nΠαραλαβή από: {{pickup_address}}\nΩράριο: {{opening_hours}}\n\nΦέρε τον αριθμό παραγγελίας.', cta: view.el },
-      ru: { subject: 'Заказ {{order_number}} готов к выдаче', body: 'Ваш заказ {{order_number}} готов.\n\nЗабрать: {{pickup_address}}\nЧасы работы: {{opening_hours}}\n\nВозьмите номер заказа.', cta: view.ru },
-    }),
+    base('order_ready_for_pickup', 'Ready to collect', 'Status → ready for pickup', ['pickup_address', 'opening_hours', 'payment_due'], {
+      en: { subject: 'Order {{order_number}} is ready to collect', body: 'Your order {{order_number}} is ready.\n\nCollect from: {{pickup_address}}\nOpen: {{opening_hours}}\n\nTo pay when you collect: {{payment_due}} (cash or card)\n\nBring your order number.', cta: view.en },
+      el: { subject: 'Η παραγγελία {{order_number}} είναι έτοιμη για παραλαβή', body: 'Η παραγγελία σου {{order_number}} είναι έτοιμη.\n\nΠαραλαβή από: {{pickup_address}}\nΩράριο: {{opening_hours}}\n\nΠληρωμή κατά την παραλαβή: {{payment_due}} (μετρητά ή κάρτα)\n\nΦέρε τον αριθμό παραγγελίας.', cta: view.el },
+      ru: { subject: 'Заказ {{order_number}} готов к выдаче', body: 'Ваш заказ {{order_number}} готов.\n\nЗабрать: {{pickup_address}}\nЧасы работы: {{opening_hours}}\n\nК оплате при получении: {{payment_due}} (наличные или карта)\n\nВозьмите номер заказа.', cta: view.ru },
+    }, { note: `${ORDER_NOTE} The line about paying appears only for orders paid at the store and not paid yet.` }),
     base('order_shipped', 'Order shipped', 'Status → shipped', ['tracking_number', 'tracking_url', 'delivery_estimate'], {
       en: { subject: 'Order {{order_number}} is on its way', body: 'Your order {{order_number}} has left us.\n\nTracking number: {{tracking_number}}\n\nTrack it: {{tracking_url}}\n\nEstimated arrival: {{delivery_estimate}}', cta: view.en },
       el: { subject: 'Η παραγγελία {{order_number}} είναι καθ’ οδόν', body: 'Η παραγγελία σου {{order_number}} ξεκίνησε.\n\nΑριθμός αποστολής: {{tracking_number}}\n\nΠαρακολούθηση: {{tracking_url}}\n\nΕκτιμώμενη άφιξη: {{delivery_estimate}}', cta: view.el },

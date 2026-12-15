@@ -22,21 +22,34 @@ const EMAIL: Record<string, string> = {
   DELIVERED: 'The customer gets “Delivered”.',
 }
 
-export function OrderActions({ orderId, steps, delivery, paidByCard }: { orderId: string; steps: string[]; delivery: 'PICKUP' | 'SHIPPING'; paidByCard: boolean }) {
+export function OrderActions({
+  orderId,
+  steps,
+  delivery,
+  paidByCard,
+  payInStoreDue = null,
+}: {
+  orderId: string
+  steps: string[]
+  delivery: 'PICKUP' | 'SHIPPING'
+  paidByCard: boolean
+  /** Pay at the store, not paid yet: the amount to take at the counter. */
+  payInStoreDue?: string | null
+}) {
   const router = useRouter()
   const [tracking, setTracking] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirm, setConfirm] = useState(false)
 
-  async function go(status: string) {
-    setBusy(status)
+  async function go(status: string, paidWith?: 'CASH' | 'CARD') {
+    setBusy(paidWith ? `${status}:${paidWith}` : status)
     setError(null)
     try {
       const res = await fetch(`/api/admin/orders/${orderId}/status`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, trackingNumber: status === 'SHIPPED' ? tracking : undefined }),
+        body: JSON.stringify({ status, trackingNumber: status === 'SHIPPED' ? tracking : undefined, paidWith }),
       })
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string }
       if (!res.ok || !data.ok) setError(data.message ?? 'Could not change the order.')
@@ -54,7 +67,20 @@ export function OrderActions({ orderId, steps, delivery, paidByCard }: { orderId
 
   return (
     <div className="space-y-4">
-      {forward.map((s) => (
+      {forward.map((s) =>
+        s === 'DELIVERED' && payInStoreDue ? (
+          <div key={s} className="space-y-2">
+            <p className="text-sm">
+              Take <strong>{payInStoreDue}</strong> at the counter, then mark it collected.
+            </p>
+            {(['CASH', 'CARD'] as const).map((m) => (
+              <button key={m} type="button" disabled={busy !== null} onClick={() => void go(s, m)} className={`${btn.primary} w-full`}>
+                {busy === `${s}:${m}` ? 'Saving…' : m === 'CASH' ? 'Collected, paid in cash' : 'Collected, paid by card'}
+              </button>
+            ))}
+            <p className="text-xs text-muted">The payment is recorded and the customer gets “Collected”.</p>
+          </div>
+        ) : (
         <div key={s}>
           {s === 'SHIPPED' && (
             <label className="mb-2 block">
@@ -67,7 +93,8 @@ export function OrderActions({ orderId, steps, delivery, paidByCard }: { orderId
           </button>
           <p className="mt-1 text-xs text-muted">{EMAIL[s]}</p>
         </div>
-      ))}
+        ),
+      )}
       {steps.includes('CANCELLED') && (
         <button type="button" disabled={busy !== null} onClick={() => setConfirm(true)} className={`${btn.quiet} text-sale`}>
           Cancel order{paidByCard ? ' and refund' : ''}
